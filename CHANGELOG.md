@@ -2,6 +2,16 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.4.0-chatgpt-v2-pack] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `pre-chatgpt-v2-checkpoint` before integrating `references/chatgpt_v2/`.
+- Sliced all **20 ChatGPT v2 sprite sheets (96 total frames)** on the exact `444 × 444` grid via [tools/slice_chatgpt_v2.gd](tools/slice_chatgpt_v2.gd) into `assets/art/characters/{aarav,kavya}/chatgpt_v2/<clip>/frame_<i>.png` (without overwriting v1 sprites or `CharacterRig2D`).
+- Upgraded `CharacterAnimator` to load all **10 multi-frame clips per character** (`idle`, `run`, `run_up`, `run_down`, `grab`, `fake_grab`, `carry`, `tag`, `victory`, `defeat`) with proper loop rules (hold final pose on `defeat`, play once on `grab`/`fake_grab`/`tag`).
+- Upgraded `RunnerView` with **directional running clips** (`run_up`, `run_down` without horizontal mirroring, `run` with `flip_h`) and **per-frame `CARRY_HAND_OFFSETS`** for exact rumal attachment.
+- Integrated `assets/art/ui/app_icon.png` and `assets/art/ui/splash_bg.png` into `project.godot`.
+- Added `tests/verify_chatgpt_v2.gd` verifying all 96 frames, loop flags, icon, and splash background.
+
 ## [0.3.2-rumal-art-and-chatgpt-sprites] - 2026-12-19
 
 ### Added

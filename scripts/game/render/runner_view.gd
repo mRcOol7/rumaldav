@@ -12,6 +12,18 @@ extends Node2D
 
 const CHATGPT_SPRITE_SCALE: Vector2 = Vector2(0.42, 0.42)
 
+# Per-frame front-fist anchor offsets for the 8-frame carry clip (right-facing; flipped X when facing left)
+const CARRY_HAND_OFFSETS: Array[Vector2] = [
+	Vector2(34.0, -58.0),
+	Vector2(30.0, -54.0),
+	Vector2(32.0, -60.0),
+	Vector2(36.0, -66.0),
+	Vector2(34.0, -58.0),
+	Vector2(30.0, -54.0),
+	Vector2(32.0, -60.0),
+	Vector2(36.0, -66.0),
+]
+
 var use_articulated_rig: bool = false  # Default to ChatGPT AnimatedSprite2D sprites
 var is_wet_arena: bool = false
 
@@ -140,34 +152,48 @@ func apply_snapshot(
 	elif _is_carrier:
 		_current_anim = "carry"
 	elif speed > 1.5:
-		_current_anim = "run"
+		var abs_x: float = absf(runner.velocity.x)
+		var abs_y: float = absf(runner.velocity.y)
+		if not showing_rig_check() and abs_y > abs_x * 1.45 and sprite != null and sprite.sprite_frames != null:
+			if runner.velocity.y < 0.0 and sprite.sprite_frames.has_animation("run_up"):
+				_current_anim = "run_up"
+			elif runner.velocity.y > 0.0 and sprite.sprite_frames.has_animation("run_down"):
+				_current_anim = "run_down"
+			else:
+				_current_anim = "run"
+		else:
+			_current_anim = "run"
 	else:
 		_current_anim = "idle"
 
-	var showing_rig: bool = (rig != null and rig.visible)
+	var showing_rig: bool = showing_rig_check()
 	if showing_rig:
 		rig.update_pose(runner.velocity, _current_anim, _is_carrier, default_facing, delta)
 		if hand_anchor != null:
 			hand_anchor.position = rig.get_hand_anchor_local()
 	elif sprite != null:
-		sprite.flip_h = (_facing_dir < 0.0)
+		# Mirror side poses only; never mirror front/back vertical running clips
+		if _current_anim == "run_up" or _current_anim == "run_down":
+			sprite.flip_h = false
+		else:
+			sprite.flip_h = (_facing_dir < 0.0)
+
 		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(_current_anim):
 			if sprite.animation != _current_anim:
 				sprite.play(_current_anim)
-			# Synchronise animation speed directly with actual ground movement speed
-			if _current_anim == "run" or _current_anim == "carry":
+			if _current_anim == "run" or _current_anim == "run_up" or _current_anim == "run_down" or _current_anim == "carry":
 				sprite.speed_scale = clampf(speed / GameConfig.FREE_SPEED, 0.25, 1.35)
 			else:
 				sprite.speed_scale = 1.0
 		if hand_anchor != null:
-			# Aligned to the raised front hand of the ChatGPT running sprites
-			var reach_x: float = 34.0
-			var hand_y: float = -56.0
 			if _current_anim == "carry":
-				hand_y = -60.0 + sin(float(sprite.frame) * 0.8) * 3.0
+				var f_idx: int = posmod(sprite.frame, CARRY_HAND_OFFSETS.size())
+				var base_off: Vector2 = CARRY_HAND_OFFSETS[f_idx]
+				hand_anchor.position = Vector2(base_off.x * _facing_dir, base_off.y)
 			elif _fake_grab_ticks > 0:
-				reach_x = 46.0
-			hand_anchor.position = Vector2(_facing_dir * reach_x, hand_y)
+				hand_anchor.position = Vector2(_facing_dir * 46.0, -56.0)
+			else:
+				hand_anchor.position = Vector2(_facing_dir * 34.0, -56.0)
 
 	if _burst_timer > 0.0:
 		_burst_timer = maxf(0.0, _burst_timer - delta)
@@ -195,6 +221,10 @@ func _spawn_dust_puff(vel: Vector2) -> void:
 		"life": randf_range(0.28, 0.44),
 		"size": randf_range(16.0, 26.0),
 	})
+
+
+func showing_rig_check() -> bool:
+	return rig != null and rig.visible
 
 
 func get_hand_global_position() -> Vector2:

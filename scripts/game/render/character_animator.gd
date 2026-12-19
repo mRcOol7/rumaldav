@@ -1,11 +1,14 @@
 class_name CharacterAnimator
 extends RefCounted
 
-## Builds SpriteFrames for Aarav and Kavya from processed transparent PNGs
-## covering all 8 required states:
-##   idle, run, grab, fake_grab, carry, tag, victory, defeat
-## Prioritises the ChatGPT 8-frame running sequences under chatgpt_run/run_0..7.png
-## while keeping Phase 3 single-pose backups as fallback.
+## Builds SpriteFrames for Aarav and Kavya.
+## Prioritises the staged ChatGPT v2 96-frame pack (assets/art/characters/<id>/chatgpt_v2/)
+## supporting all 10 clips:
+##   idle (4), run (8), run_up (4), run_down (4), grab (4),
+##   fake_grab (4), carry (8), tag (4), victory (4), defeat (4)
+## Loop rules match references/chatgpt_v2/ANTIGRAVITY.md:
+##   - Loop: idle, run, run_up, run_down, carry, victory
+##   - Play once (hold final pose): grab, fake_grab, tag, defeat
 
 const REQUIRED_ANIMS: Array[String] = [
 	"idle",
@@ -18,56 +21,64 @@ const REQUIRED_ANIMS: Array[String] = [
 	"defeat",
 ]
 
+const V2_CLIP_CONFIG: Dictionary = {
+	"idle": {"count": 4, "fps": 5.5, "loop": true},
+	"run": {"count": 8, "fps": 11.5, "loop": true},
+	"run_up": {"count": 4, "fps": 10.0, "loop": true},
+	"run_down": {"count": 4, "fps": 10.0, "loop": true},
+	"grab": {"count": 4, "fps": 11.0, "loop": false},
+	"fake_grab": {"count": 4, "fps": 11.0, "loop": false},
+	"carry": {"count": 8, "fps": 11.5, "loop": true},
+	"tag": {"count": 4, "fps": 12.0, "loop": false},
+	"victory": {"count": 4, "fps": 7.0, "loop": true},
+	"defeat": {"count": 4, "fps": 6.0, "loop": false},
+}
+
 
 static func build_sprite_frames(character_id: String) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	if frames.has_animation("default"):
 		frames.remove_animation("default")
 
+	var v2_dir: String = "res://assets/art/characters/%s/chatgpt_v2/" % character_id
+	if has_chatgpt_v2_frames(character_id):
+		for clip in V2_CLIP_CONFIG.keys():
+			var cfg: Dictionary = V2_CLIP_CONFIG[clip]
+			var count: int = int(cfg["count"])
+			var fps: float = float(cfg["fps"])
+			var loop: bool = bool(cfg["loop"])
+			var texs: Array = []
+			for i in range(count):
+				var t: Texture2D = _load_tex("%s%s/frame_%d.png" % [v2_dir, clip, i])
+				if t != null:
+					texs.append(t)
+			if not texs.is_empty():
+				_add_anim(frames, clip, texs, fps, loop)
+		return frames
+
+	# Fallback to earlier single-pose / v1 run sheets if v2 folder not present
 	var base_dir: String = "res://assets/art/characters/%s/" % character_id
 	var idle_tex: Texture2D = _load_tex(base_dir + "idle.png")
-	var grab_tex: Texture2D = _load_tex(base_dir + "grab.png")
-	var fake_tex: Texture2D = _load_tex(base_dir + "fake_grab.png")
-	var carry_tex: Texture2D = _load_tex(base_dir + "carry.png")
-	var tag_tex: Texture2D = _load_tex(base_dir + "tag.png")
-	var victory_tex: Texture2D = _load_tex(base_dir + "victory.png")
-	var defeat_tex: Texture2D = _load_tex(base_dir + "defeat.png")
-
-	# Prefer the 8 sliced ChatGPT running frames (run_0..run_7)
 	var chatgpt_run: Array[Texture2D] = []
 	for i in range(8):
 		var t: Texture2D = _load_tex(base_dir + "chatgpt_run/run_%d.png" % i)
 		if t != null:
 			chatgpt_run.append(t)
-
-	var run_frames: Array = []
-	if chatgpt_run.size() >= 4:
-		run_frames = chatgpt_run
-	else:
-		var run1: Texture2D = _load_tex(base_dir + "run_1.png")
-		var run2: Texture2D = _load_tex(base_dir + "run_2.png")
-		if run1 != null: run_frames.append(run1)
-		if run2 != null: run_frames.append(run2)
-		if run_frames.is_empty() and idle_tex != null:
-			run_frames.append(idle_tex)
-
-	if grab_tex == null and not run_frames.is_empty(): grab_tex = run_frames[0]
-	if fake_tex == null: fake_tex = grab_tex
-	if carry_tex == null and not run_frames.is_empty(): carry_tex = run_frames[0]
-	if tag_tex == null: tag_tex = grab_tex
-	if victory_tex == null: victory_tex = idle_tex
-	if defeat_tex == null: defeat_tex = idle_tex
-
+	var run_frames: Array = chatgpt_run if chatgpt_run.size() >= 4 else [idle_tex]
 	_add_anim(frames, "idle", [idle_tex] if idle_tex != null else run_frames, 4.0, true)
 	_add_anim(frames, "run", run_frames, 11.0, true)
-	_add_anim(frames, "grab", [grab_tex], 10.0, false)
-	_add_anim(frames, "fake_grab", [fake_tex], 10.0, false)
-	_add_anim(frames, "carry", run_frames if chatgpt_run.size() >= 4 else [carry_tex], 11.0, true)
-	_add_anim(frames, "tag", [tag_tex], 10.0, false)
-	_add_anim(frames, "victory", [victory_tex], 6.0, true)
-	_add_anim(frames, "defeat", [defeat_tex], 4.0, true)
-
+	_add_anim(frames, "grab", [run_frames[0]], 10.0, false)
+	_add_anim(frames, "fake_grab", [run_frames[0]], 10.0, false)
+	_add_anim(frames, "carry", run_frames, 11.0, true)
+	_add_anim(frames, "tag", [run_frames[0]], 10.0, false)
+	_add_anim(frames, "victory", [idle_tex] if idle_tex != null else run_frames, 6.0, true)
+	_add_anim(frames, "defeat", [idle_tex] if idle_tex != null else run_frames, 4.0, false)
 	return frames
+
+
+static func has_chatgpt_v2_frames(character_id: String) -> bool:
+	var v2_dir: String = "res://assets/art/characters/%s/chatgpt_v2/" % character_id
+	return ResourceLoader.exists(v2_dir + "run/frame_0.png") and ResourceLoader.exists(v2_dir + "idle/frame_0.png")
 
 
 static func has_chatgpt_run_frames(character_id: String) -> bool:
@@ -79,10 +90,7 @@ static func has_chatgpt_run_frames(character_id: String) -> bool:
 
 
 static func has_all_core_assets(character_id: String) -> bool:
-	var base_dir: String = "res://assets/art/characters/%s/" % character_id
-	return ResourceLoader.exists(base_dir + "idle.png") and (
-		has_chatgpt_run_frames(character_id) or ResourceLoader.exists(base_dir + "run_1.png")
-	)
+	return has_chatgpt_v2_frames(character_id) or has_chatgpt_run_frames(character_id)
 
 
 static func _add_anim(frames: SpriteFrames, anim_name: String, textures: Array, fps: float, loop: bool) -> void:
