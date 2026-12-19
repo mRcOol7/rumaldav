@@ -1,0 +1,32 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/app/app_controller.gd" id="1_app"]
+[ext_resource type="Script" path="res://scripts/game/render/arena_renderer.gd" id="2_arena"]
+[ext_resource type="PackedScene" path="res://scenes/match/runner.tscn" id="3_runner"]
+[ext_resource type="PackedScene" path="res://scenes/match/rumal.tscn" id="4_rumal"]
+[ext_resource type="Script" path="res://scripts/game/render/hud_controller.gd" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/match/touch_controls.tscn" id="6_touch"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_app")
+
+[node name="ArenaRoot" type="Node2D" parent="."]
+position = Vector2(140, 118)
+
+[node name="ArenaRenderer" type="Node2D" parent="ArenaRoot"]
+script = ExtResource("2_arena")
+
+[node name="RunnerA" parent="ArenaRoot" instance=ExtResource("3_runner")]
+position = Vector2(100, 280)
+
+[node name="RunnerB" parent="ArenaRoot" instance=ExtResource("3_runner")]
+position = Vector2(900, 280)
+participant_id = "kavya"
+
+[node name="Rumal" parent="ArenaRoot" instance=ExtResource("4_rumal")]
+position = Vector2(500, 280)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+
+[node name="TouchControls" parent="." instance=ExtResource("6_touch")]

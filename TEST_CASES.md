@@ -1,0 +1,30 @@
+# Test Cases — Rumal Daav
+
+Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
+
+| ID | Scenario | Verification Status | Method / Notes |
+|---|---|---|---|
+| RD-02 | Both runners reach grab range at equal ticks from opposite starts | **Verified (Pass)** | `tests/test_runner.gd::_test_equal_distance_center_reach` |
+| T01 | Grab exactly 4.0 units away succeeds; 4.01 units fails + cooldown | **Verified (Pass)** | `tests/test_runner.gd::_test_t01_grab_radius_inclusive` |
+| T02 | Simultaneous equal-distance grab tie leaves cloth & cools both | **Verified (Pass)** | `tests/test_runner.gd::_test_t02_simultaneous_equal_grab_tie` |
+| T03 | Touch carrier 17 ticks after pickup = no tag; 18 ticks = tag | **Verified (Pass)** | `tests/test_runner.gd::_test_t03_pickup_grace_17_vs_18_ticks` |
+| T04 | Home crossing & tag on same tick → carrier wins (escape) | **Verified (Pass)** | `tests/test_runner.gd::_test_t04_home_crossing_beats_tag_same_tick` |
+| T05 | Valid tag on tick 900 resolves before timeout | **Verified (Pass)** | `tests/test_runner.gd::_test_t05_final_tick_action_beats_timeout` |
+| T06 | Seven timeout draws end match 0–0 | **Verified (Pass)** | `tests/test_runner.gd::_test_t06_seven_draws_match_end` |
+| T07 | Same participant scores on alternating sides + duplicate guard | **Verified (Pass)** | `tests/test_runner.gd::_test_t07_alternating_sides_stable_participant_score` |
+| T08 | Multitouch steer + grab + interrupt/resume without stuck inputs | **Not yet verified** | Implemented in `LocalPlayerInput` / `ThumbJoystick` / `GrabButton`; requires physical Android device test. |
+| T09 | Identical recorded inputs yield identical deterministic result | **Verified (Pass)** | `tests/test_runner.gd::_test_t09_deterministic_replay` (fixed-tick core). |
+| T10 | Duplicate completion event rejected / persisted once | **Partially verified** | Core round duplicate guard verified; `SettingsStore` disk write test pending outside sandbox. |
+| T11 | Upgrade preserves saved stats & Gujarati selection | **Not yet verified** | Pending RD-08 / RD-09. |
+| T12 | Offline launch with sound disabled remains understandable | **Not yet verified** | Pending manual device check (game is already offline-only with no audio yet). |
+| T13 | Stability over 20+ matches and repeated pauses | **Partially verified** | 100-match headless bot soak passed (`303` escapes, `88` tags, `0` timeouts). Interactive UI soak pending. |
+| T14 | Corrupted save / recovery fallback | **Not yet verified** | Atomic write + `.bak` fallback written in `SettingsStore`; fault-injection test pending. |
+| RD-05 | Replay JSON round-trip yields identical winner, reason & tick | **Verified (Pass)** | `tests/test_runner.gd::_test_rd05_replay_json_roundtrip` |
+| Extra | Smooth accel & clean stop (zero drift on release) | **Verified (Pass)** | `tests/test_runner.gd::_test_smooth_movement_and_clean_stop` |
+| Extra | Visual fake grab never picks up or triggers miss cooldown | **Verified (Pass)** | `tests/test_runner.gd::_test_fake_grab_is_visual_only` |
+| Extra | Both runners remain physically equal under `phase2_tuned` | **Verified (Pass)** | `tests/test_runner.gd::_test_equal_physics_phase2_tuned` |
+| Extra | 200-match `phase2_tuned` bot soak (`374` escapes / `449` tags / `0` timeouts) | **Verified (Pass)** | `tests/test_runner.gd::_test_bot_soak_phase2_tuned_200_matches` |
+| Extra | 1,200-match balance comparison across 6 presets | **Verified (Pass)** | `tests/balance_benchmark.gd` → [GAMEPLAY_BALANCE_REPORT.md](GAMEPLAY_BALANCE_REPORT.md) |
+| Extra | Diagonal movement normalised to `FREE_SPEED` | **Verified (Pass)** | `tests/test_runner.gd::_test_diagonal_normalisation` |
+| Extra | Miss cooldown lasts exactly 21 ticks (0.35 s) | **Verified (Pass)** | `tests/test_runner.gd::_test_miss_cooldown_duration` |
+| Extra | Main scene loads cleanly in Godot 4.8 headless (`--quit-after 10`) | **Verified (Pass)** | Zero GDScript/scene errors. |

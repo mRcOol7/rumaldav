@@ -1,0 +1,38 @@
+{
+  "en": {
+    "title": "RUMAL DAAV",
+    "grab_prompt": "Grab the rumal!",
+    "run_home": "Run home!",
+    "chase_carrier": "Tag the carrier!",
+    "go": "GO!",
+    "grab": "GRAB",
+    "escape_win": "ESCAPE! +1",
+    "tag_win": "TAG! +1",
+    "timeout_draw": "TIME UP - DRAW",
+    "match_win": "YOU WIN!",
+    "match_loss": "OPPONENT WINS",
+    "match_draw": "MATCH DRAW",
+    "rematch": "REMATCH",
+    "restart_round": "RESTART",
+    "resume": "RESUME",
+    "paused": "PAUSED"
+  },
+  "gu": {
+    "title": "રૂમાલ દાવ",
+    "grab_prompt": "રૂમાલ ઉપાડો!",
+    "run_home": "પાછા દોડો!",
+    "chase_carrier": "પકડો!",
+    "go": "દોડો!",
+    "grab": "ઉપાડો",
+    "escape_win": "બચી ગયા! +1",
+    "tag_win": "પકડાઈ ગયા! +1",
+    "timeout_draw": "સમય પૂરો - ડ્રો",
+    "match_win": "તમે જીત્યા!",
+    "match_loss": "વિરોધી જીત્યા",
+    "match_draw": "મેચ ડ્રો",
+    "rematch": "ફરીથી રમો",
+    "restart_round": "રીસ્ટાર્ટ",
+    "resume": "ચાલુ રાખો",
+    "paused": "થોભાવ્યું"
+  }
+}
