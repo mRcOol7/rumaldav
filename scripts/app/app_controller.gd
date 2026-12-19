@@ -18,10 +18,12 @@ var practice_ctrl: PracticeController = PracticeController.new()
 var human_input: LocalPlayerInput = LocalPlayerInput.new()
 var bot_input: BotFSM = BotFSM.new(MatchTypes.BotDifficulty.MEDIUM)
 var storage: SettingsStore = SettingsStore.new()
+var playtest_stats: PlaytestStats = PlaytestStats.new()
 
 var _debug_visible: bool = false
 var _last_phase: int = MatchTypes.MatchPhase.READY
 var _last_carrier_side: int = MatchTypes.Side.NONE
+var _last_human_cd: int = 0
 var _round_first_carrier_is_human: bool = false
 var _round_human_faked: bool = false
 
@@ -51,6 +53,7 @@ func _ready() -> void:
 	hud.practice_mode_requested.connect(_on_practice_mode_requested)
 	hud.practice_retry_requested.connect(_on_practice_retry_requested)
 	hud.practice_exit_requested.connect(_on_practice_exit_requested)
+	hud.practice_auto_pickup_toggled.connect(_on_practice_auto_pickup_toggled)
 	hud.arena_selected.connect(_on_arena_selected)
 
 	# Apply saved difficulty if available
@@ -62,6 +65,7 @@ func _ready() -> void:
 		diff_enum = MatchTypes.BotDifficulty.HARD
 	bot_input.set_difficulty(diff_enum)
 	hud.set_difficulty_label(diff_enum)
+	playtest_stats.reset(MatchTypes.difficulty_name(diff_enum))
 
 	match_ctrl.start_new_match(diff_enum, MatchTypes.Side.LEFT)
 	_sync_views(0.0)
@@ -104,11 +108,15 @@ func _physics_process(_delta: float) -> void:
 	var intent_b: MatchTypes.PlayerIntent
 
 	if match_ctrl.phase == MatchTypes.MatchPhase.CONTEST or match_ctrl.phase == MatchTypes.MatchPhase.CARRY:
+		playtest_stats.record_tick(true)
 		intent_a = human_input.get_intent(snap, side_a)
 		if intent_a.fake_grab_pressed:
 			_round_human_faked = true
+			playtest_stats.record_fake_grab()
 		intent_b = bot_input.get_intent(snap, side_b)
 	else:
+		if match_ctrl.phase != MatchTypes.MatchPhase.MATCH_RESULT:
+			playtest_stats.record_tick(false)
 		intent_a = MatchTypes.PlayerIntent.new()
 		intent_b = MatchTypes.PlayerIntent.new()
 
@@ -135,7 +143,7 @@ func _sync_views(delta: float) -> void:
 		elif psnap.carrier_side == MatchTypes.Side.RIGHT:
 			p_hand = runner_b_view.get_hand_global_position()
 		rumal_view.apply_snapshot(psnap, p_hand, delta)
-		hud.update_practice_bar(true, practice_ctrl.get_exercise_title(), practice_ctrl.completed)
+		hud.update_practice_bar(true, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled)
 		return
 
 	arena_renderer.set_practice_target(Vector2(-1, -1))
@@ -145,21 +153,30 @@ func _sync_views(delta: float) -> void:
 	var side_a: int = match_ctrl.get_side_for_participant(MatchController.PARTICIPANT_A_ID)
 	var side_b: int = MatchTypes.opposite_side(side_a)
 
-	# Detect fresh pickup for crisp visual feedback & grab animation
+	# Detect fresh pickup for crisp visual feedback, grab animation & local playtest telemetry
 	if _last_carrier_side == MatchTypes.Side.NONE and snap.carrier_side != MatchTypes.Side.NONE:
 		_round_first_carrier_is_human = (snap.carrier_side == side_a)
+		playtest_stats.record_first_pickup(_round_first_carrier_is_human, snap.tick)
 		rumal_view.trigger_pickup_pop()
 		if snap.carrier_side == side_a:
 			runner_a_view.trigger_anim_override("grab", 0.20)
 			runner_a_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_BLUE_TEAM, 0.14)
-			hud.show_toast("RUN HOME!", 1.25)
+			hud.show_toast("NICE GRAB! RUN HOME!", 1.25)
 		else:
 			runner_b_view.trigger_anim_override("grab", 0.20)
 			runner_b_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_GOLD_TEAM, 0.14)
 			hud.show_toast("TAG THE CPU!", 1.25)
 	_last_carrier_side = snap.carrier_side
+
+	# Detect missed grab cooldown edge for crisp human feedback & telemetry
+	var human_snap_check: MatchTypes.RunnerSnapshot = snap.get_runner(side_a)
+	var cur_cd: int = human_snap_check.miss_cooldown_ticks if human_snap_check != null else 0
+	if _last_human_cd == 0 and cur_cd > 0:
+		playtest_stats.record_missed_grab()
+		hud.show_toast("MISS!", 0.55)
+	_last_human_cd = cur_cd
 
 	arena_renderer.set_side_a(side_a)
 	arena_renderer.update_snapshot(snap, delta)
@@ -207,9 +224,10 @@ func _on_phase_changed(new_phase: int) -> void:
 
 
 func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int) -> void:
-	# Share observable round summary with adaptive BotFSM (no hidden inputs!)
+	# Share observable round summary with adaptive BotFSM & record local telemetry
 	var human_escaped: bool = (result.winning_participant_id == MatchController.PARTICIPANT_A_ID and result.reason == MatchTypes.RoundReason.ESCAPE)
 	bot_input.notify_round_outcome(_round_first_carrier_is_human, human_escaped, _round_human_faked)
+	playtest_stats.record_round_result(result)
 	if result.reason == MatchTypes.RoundReason.TAG:
 		arena_renderer.trigger_flash(GameConfig.COLOR_TAG_ALERT, 0.24)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
@@ -243,6 +261,8 @@ func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
 		runner_b_view.trigger_anim_override("victory", 99.0)
 		runner_a_view.trigger_anim_override("defeat", 99.0)
 	storage.record_match_summary(summary, MatchController.PARTICIPANT_A_ID)
+	playtest_stats.save_local_report()
+	print("[PlaytestStats] %s" % JSON.stringify(playtest_stats.to_dict()))
 	hud.show_match_result(summary)
 
 
@@ -273,6 +293,7 @@ func _on_rematch_requested() -> void:
 	human_input.clear_inputs()
 	bot_input.reset_memory()
 	bot_input.reset()
+	playtest_stats.reset(MatchTypes.difficulty_name(match_ctrl.difficulty))
 	match_ctrl.rematch()
 
 
@@ -311,9 +332,14 @@ func _on_practice_retry_requested() -> void:
 func _on_practice_exit_requested() -> void:
 	practice_ctrl.stop()
 	arena_renderer.set_practice_target(Vector2(-1, -1))
-	hud.update_practice_bar(false, "", false)
+	hud.update_practice_bar(false, "", false, false)
 	human_input.clear_inputs()
 	match_ctrl.rematch()
+
+
+func _on_practice_auto_pickup_toggled() -> void:
+	practice_ctrl.auto_pickup_enabled = not practice_ctrl.auto_pickup_enabled
+	hud.update_practice_bar(practice_ctrl.active, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled)
 
 
 func _on_arena_selected(arena_id: String) -> void:

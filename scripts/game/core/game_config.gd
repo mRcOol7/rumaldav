@@ -13,9 +13,10 @@ const FIXED_DT: float = 1.0 / 60.0
 const ROUND_DURATION_SECONDS: float = 15.0
 const ROUND_MAX_TICKS: int = 900  # 15s * 60 ticks/s
 const COUNTDOWN_SECONDS: float = 3.0
-const COUNTDOWN_TICKS: int = 180  # 3s * 60 ticks/s
-const RESUME_COUNTDOWN_TICKS: int = 120  # 2s countdown after pause resume
-const ROUND_RESULT_FREEZE_TICKS: int = 120  # 2s freeze showing decisive positions
+const COUNTDOWN_TICKS: int = 180  # 3.0s * 60 ticks/s (round 1)
+const SUBSEQUENT_COUNTDOWN_TICKS: int = 90  # 1.5s * 60 ticks/s (rounds 2+)
+const RESUME_COUNTDOWN_TICKS: int = 90  # 1.5s countdown after pause resume
+const ROUND_RESULT_FREEZE_TICKS: int = 60  # 1.0s decisive result display
 
 # Match progression
 const POINTS_TO_WIN: int = 3
@@ -71,7 +72,7 @@ const COLOR_GOLD_DARK: Color = Color(0.72, 0.44, 0.04, 1.0)
 const COLOR_RUMAL_RED: Color = Color(0.88, 0.11, 0.14, 1.0)
 const COLOR_RUMAL_DEEP: Color = Color(0.64, 0.06, 0.09, 1.0)
 const COLOR_RUMAL_BORDER: Color = Color(0.99, 0.97, 0.92, 1.0)
-const COLOR_GRAB_READY: Color = Color(1.0, 0.92, 0.28, 0.92)
+const COLOR_GRAB_READY: Color = Color(0.18, 0.96, 0.42, 0.95)  # Clear green pickup eligibility outline
 const COLOR_TAG_ALERT: Color = Color(0.96, 0.22, 0.18, 0.92)
 
 

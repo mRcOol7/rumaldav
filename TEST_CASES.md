@@ -19,7 +19,8 @@ Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 | T12 | Offline launch with sound disabled remains understandable | **Not yet verified** | Pending manual device check (game is already offline-only with no audio yet). |
 | T13 | Stability over 20+ matches and repeated pauses | **Partially verified** | 100-match headless bot soak passed (`303` escapes, `88` tags, `0` timeouts). Interactive UI soak pending. |
 | T14 | Corrupted save / recovery fallback | **Not yet verified** | Atomic write + `.bak` fallback written in `SettingsStore`; fault-injection test pending. |
-| Practice | All 5 Practice Mode exercises (`MOVE`, `GRAB`, `RETURN HOME`, `CATCH`, `FAKE GRAB`) complete | **Verified (Pass)** | `tests/verify_practice.gd` (`PASSED: 5 \| FAILED: 0`) |
+| Phase 3.3 | Practice auto-pickup (default OFF), transitions `3s/1.5s/1s`, `PlaytestStats` 13 metrics | **Verified (Pass)** | `tests/verify_practice.gd` (`PASSED: 8 \| FAILED: 0`) |
+| Practice | All 5 Practice Mode exercises (`MOVE`, `GRAB`, `RETURN HOME`, `CATCH`, `FAKE GRAB`) complete | **Verified (Pass)** | `tests/verify_practice.gd` |
 | Phase 3.2 | 720-match 6-strategy benchmark across Easy/Medium/Hard (fixed passive-wait timeout) | **Verified (Pass)** | `tests/strategy_benchmark.gd` → [STRATEGY_BENCHMARK_REPORT.md](STRATEGY_BENCHMARK_REPORT.md) |
 | ChatGPT v2 | All 20 sheets (96 frames), loop rules, `app_icon.png`, `splash_bg.png` load cleanly | **Verified (Pass)** | `tests/verify_chatgpt_v2.gd` (`PASSED: 25 \| FAILED: 0`) |
 | `rumal_art` | All 6 arenas, 27 AtlasTextures & 16 sliced ChatGPT running frames load cleanly | **Verified (Pass)** | `tests/verify_rumal_art.gd` (`PASSED: 37 \| FAILED: 0`) |

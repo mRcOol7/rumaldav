@@ -68,7 +68,7 @@ func rematch() -> void:
 
 func restart_current_round() -> void:
 	is_paused = false
-	countdown_ticks_remaining = GameConfig.COUNTDOWN_TICKS
+	countdown_ticks_remaining = GameConfig.COUNTDOWN_TICKS if round_number == 1 else GameConfig.SUBSEQUENT_COUNTDOWN_TICKS
 	var side_a: int = get_side_for_participant(PARTICIPANT_A_ID)
 	var left_id: String = PARTICIPANT_A_ID if side_a == MatchTypes.Side.LEFT else PARTICIPANT_B_ID
 	var right_id: String = PARTICIPANT_B_ID if side_a == MatchTypes.Side.LEFT else PARTICIPANT_A_ID
@@ -167,7 +167,7 @@ func _begin_next_round() -> void:
 	simulation.reset(round_number, left_id, right_id)
 	if record_replays:
 		replay_log.reset(round_number, left_id, right_id, tuning.preset_name)
-	countdown_ticks_remaining = GameConfig.COUNTDOWN_TICKS
+	countdown_ticks_remaining = GameConfig.COUNTDOWN_TICKS if round_number == 1 else GameConfig.SUBSEQUENT_COUNTDOWN_TICKS
 	_set_phase(MatchTypes.MatchPhase.COUNTDOWN)
 	round_started.emit(round_number, side_a)
 

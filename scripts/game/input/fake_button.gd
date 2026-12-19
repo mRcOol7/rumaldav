@@ -66,19 +66,19 @@ func _draw() -> void:
 	# Drop shadow
 	draw_circle(center + Vector2(0, 4), r + 1.5, Color(0.0, 0.0, 0.0, 0.28))
 
-	# Distinct golden-amber glossy fill matching the theme
+	# Premium rich royal purple glossy fill for sharp contrast against golden/sand arenas
 	var fill: Color
 	if cd_ratio > 0.0:
-		fill = Color(0.42, 0.42, 0.46, 0.78)
+		fill = Color(0.32, 0.26, 0.38, 0.80)
 	elif _is_pressed:
-		fill = Color(0.76, 0.52, 0.04, 1.0)
+		fill = Color(0.38, 0.10, 0.58, 1.0)
 	else:
-		fill = Color(0.94, 0.68, 0.08, 0.94)
+		fill = Color(0.56, 0.18, 0.80, 0.96)
 
 	draw_circle(center, r, fill)
-	draw_arc(center, r - 1.5, 0.15, PI - 0.15, 24, Color(0.54, 0.32, 0.02, 0.85), 4.0)
-	draw_arc(center, r, 0.0, TAU, 36, Color(1.0, 0.98, 0.90, 0.95), 3.0)
-	draw_arc(center, r - 6.0, -PI * 0.82, -PI * 0.18, 20, Color(1.0, 0.96, 0.76, 0.58), 5.0)
+	draw_arc(center, r - 1.5, 0.15, PI - 0.15, 24, Color(0.28, 0.06, 0.44, 0.90), 4.0)
+	draw_arc(center, r, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.96), 3.2)
+	draw_arc(center, r - 6.0, -PI * 0.82, -PI * 0.18, 20, Color(0.88, 0.72, 1.0, 0.62), 5.0)
 
 	if cd_ratio > 0.0:
 		draw_arc(center, r - 4.0, -PI * 0.5, -PI * 0.5 + TAU * cd_ratio, 24, Color(1.0, 1.0, 1.0, 0.85), 3.5)

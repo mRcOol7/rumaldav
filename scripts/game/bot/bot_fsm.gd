@@ -46,11 +46,13 @@ var _state_timer: int = 0
 var _tactic_cooldown: int = 0
 var _strafe_dir: float = 1.0
 var _hesitate_ticks: int = 0
+var _grab_range_ticks: int = 0
+var _grab_delay_target: int = 5
 var _fake_grab_pending: bool = false
 var _last_tactic_state: int = -1
 var _opening_style: int = 0  # 0=rush, 1=defensive, 2=circle, 3=bait
 var _passive_ticks: int = 0
-var _max_passive_ticks: int = 240  # Prevents endless waiting (4s max passive)
+var _max_passive_ticks: int = 240
 var _grab_radius: float = GameConfig.GRAB_RADIUS
 
 # Observable prior-round memory (updated only from completed round results / seen events)
@@ -72,28 +74,31 @@ func set_difficulty(p_difficulty: int) -> void:
 	difficulty = p_difficulty
 	match difficulty:
 		MatchTypes.BotDifficulty.EASY:
-			_delay_ticks = 22  # ~367 ms human-like slow react
+			_delay_ticks = 22
 			_hesitation_chance = 0.08
 			_predict_time = 0.10
 			_grab_accuracy_margin = 0.45
+			_grab_delay_target = 10  # ~167 ms human grab hesitation
 			_feint_prob = 0.015
-			_bait_prob = 0.016
-			_circle_prob = 0.016
+			_bait_prob = 0.018
+			_circle_prob = 0.018
 			_max_passive_ticks = 140
 		MatchTypes.BotDifficulty.MEDIUM:
-			_delay_ticks = 14  # ~233 ms balanced react
+			_delay_ticks = 14
 			_hesitation_chance = 0.04
 			_predict_time = 0.26
 			_grab_accuracy_margin = 0.20
+			_grab_delay_target = 5   # ~83 ms balanced grab hesitation
 			_feint_prob = 0.030
-			_bait_prob = 0.026
-			_circle_prob = 0.024
+			_bait_prob = 0.028
+			_circle_prob = 0.026
 			_max_passive_ticks = 180
 		MatchTypes.BotDifficulty.HARD:
-			_delay_ticks = 7   # ~117 ms crisp competitive react
+			_delay_ticks = 7
 			_hesitation_chance = 0.005
 			_predict_time = 0.40
 			_grab_accuracy_margin = 0.05
+			_grab_delay_target = 2   # crisp competitive reaction
 			_feint_prob = 0.040
 			_bait_prob = 0.034
 			_circle_prob = 0.028
@@ -131,25 +136,23 @@ func reset() -> void:
 	_state_timer = 0
 	_tactic_cooldown = 0
 	_hesitate_ticks = 0
+	_grab_range_ticks = 0
 	_passive_ticks = 0
 	_fake_grab_pending = false
 	_last_tactic_state = -1
 	_strafe_dir = 1.0 if _rng.randf() > 0.5 else -1.0
 
-	# Choose varied opening style adapted to observed prior-round tendencies
+	# Varied openings so CPU sometimes genuinely waits for human pickup
 	var r: float = _rng.randf()
 	if _rounds_seen >= 2 and _mem_opp_grabbed_first >= int(ceil(_rounds_seen * 0.65)):
-		# Opponent rushes grab frequently -> favour bait / defensive counter more often
-		_opening_style = 1 if r < 0.40 else (3 if r < 0.72 else (2 if r < 0.88 else 0))
+		_opening_style = 1 if r < 0.42 else (3 if r < 0.72 else (2 if r < 0.88 else 0))
 	elif _rounds_seen >= 2 and _mem_opp_faked >= 2:
-		# Opponent feints a lot -> stay patient or commit sharply
-		_opening_style = 0 if r < 0.45 else (2 if r < 0.75 else 1)
+		_opening_style = 0 if r < 0.40 else (2 if r < 0.72 else 1)
 	else:
-		# Balanced varied openings so CPU doesn't rush every single round identically
-		if r < 0.30:
+		if r < 0.24:
 			_opening_style = 0  # Aggressive rush
-		elif r < 0.56:
-			_opening_style = 1  # Defensive wait
+		elif r < 0.54:
+			_opening_style = 1  # Defensive wait (lets human pick up sometimes!)
 		elif r < 0.78:
 			_opening_style = 2  # Circle rumal
 		else:
@@ -227,8 +230,19 @@ func get_intent(snapshot: MatchTypes.SimulationSnapshot, my_side: int) -> MatchT
 
 		var force_commit: bool = (_passive_ticks >= _max_passive_ticks)
 
+		# Track how long bot has been inside grab range for realistic grab timing
+		if dist_self_rumal <= _grab_radius and self_cd == 0:
+			_grab_range_ticks += 1
+		else:
+			_grab_range_ticks = 0
+
+		# React visibly to observable human fake grabs (brief flinch / retreat!)
+		if opp.fake_grab_ticks > 0 and dist_me_obs < 14.0 and _tactic_cooldown == 0 and _rng.randf() < (0.55 if difficulty == MatchTypes.BotDifficulty.EASY else (0.35 if difficulty == MatchTypes.BotDifficulty.MEDIUM else 0.18)):
+			current_state = State.RETREAT_BAIT
+			_state_timer = _rng.randi_range(12, 22)
+			_tactic_cooldown = 40
 		# Punish observed opponent miss cooldown!
-		if opp.miss_cooldown_ticks > 3 and dist_me_obs < 16.0 and self_cd == 0:
+		elif opp.miss_cooldown_ticks > 3 and dist_me_obs < 16.0 and self_cd == 0:
 			current_state = State.GRAB_ATTEMPT if dist_me_obs <= _grab_radius else State.APPROACH
 			_state_timer = 0
 		elif force_commit:
@@ -299,6 +313,7 @@ func get_intent(snapshot: MatchTypes.SimulationSnapshot, my_side: int) -> MatchT
 				and dist_self_rumal <= _grab_radius
 				and self_cd == 0
 				and _opening_style == 0
+				and _grab_range_ticks >= _grab_delay_target
 			)
 			return MatchTypes.PlayerIntent.new(dir, try_grab, false)
 
@@ -333,6 +348,7 @@ func get_intent(snapshot: MatchTypes.SimulationSnapshot, my_side: int) -> MatchT
 				snapshot.carrier_side == MatchTypes.Side.NONE
 				and dist_self_rumal <= _grab_radius
 				and self_cd == 0
+				and _grab_range_ticks >= _grab_delay_target
 			)
 			return MatchTypes.PlayerIntent.new(dir, should_press, false)
 

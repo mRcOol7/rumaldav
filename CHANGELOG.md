@@ -2,6 +2,20 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.4.3-phase3.3-human-playtest-polish] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-3.3-start-checkpoint` (`e492317`).
+- Local development-only **`PlaytestStats`** recorder (`scripts/data/playtest_stats.gd`) saving all 13 metrics to `user://playtest_report.json` at match end (no internet or external APIs).
+- Optional **Practice-only `AUTO: OFF/ON` pickup toggle** on the Practice Mode bar (default **OFF**; manual grabbing remains default everywhere).
+- Instant **`"NICE GRAB! RUN HOME!"`** and **`"MISS!"`** feedback toasts.
+
+### Changed
+- **Snappy configurable round transitions** (`game_config.gd`, `match_controller.gd`): Round 1 countdown **`3.0 s`**, subsequent rounds **`1.5 s`**, round result freeze **`1.0 s`**, resume countdown **`1.5 s`**. Final match result remains until player clicks `REMATCH`.
+- **Bright green pickup eligibility outline** (`COLOR_GRAB_READY = Color(0.18, 0.96, 0.42, 0.95)`) matching the exact `4.0 u` physics grab radius.
+- **Bot fairness (`bot_fsm.gd`):** Higher defensive-wait / circle / bait opening mix, realistic grab-range reaction hesitation (`Easy: 10t`, `Medium: 5t`, `Hard: 2t`), and observable fake-grab flinch/retreat reactions.
+- **Premium royal-purple `FAKE` button** (`fake_button.gd`) for crisp contrast against golden/sand arenas.
+
 ## [0.4.2-unified-chatgpt-v2] - 2026-12-19
 
 ### Changed

@@ -20,6 +20,7 @@ enum Exercise {
 var active: bool = false
 var exercise: int = Exercise.MOVE
 var completed: bool = false
+var auto_pickup_enabled: bool = false  # Optional Practice-only helper; manual grabbing stays default
 var simulation: RoundSimulation = RoundSimulation.new(GameConfig.make_phase2_tuned())
 var target_world: Vector2 = Vector2(-1, -1)
 
@@ -96,7 +97,12 @@ func step(human_intent: MatchTypes.PlayerIntent) -> void:
 		if chase_dir.length_squared() > 0.1 and simulation.tick % 2 == 0:
 			cpu_intent = MatchTypes.PlayerIntent.new(chase_dir.normalized(), false)
 
-	var res: MatchTypes.RoundResult = simulation.step(human_intent, cpu_intent)
+	var effective_intent: MatchTypes.PlayerIntent = human_intent
+	if auto_pickup_enabled and simulation.carrier_side == MatchTypes.Side.NONE and exercise != Exercise.FAKE_GRAB:
+		if simulation.positions[MatchTypes.Side.LEFT].distance_to(simulation.rumal_position) <= simulation.tuning.grab_radius:
+			effective_intent = MatchTypes.PlayerIntent.new(human_intent.direction, true, human_intent.fake_grab_pressed)
+
+	var res: MatchTypes.RoundResult = simulation.step(effective_intent, cpu_intent)
 
 	match exercise:
 		Exercise.MOVE:

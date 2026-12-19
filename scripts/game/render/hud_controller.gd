@@ -15,6 +15,7 @@ signal debug_toggled()
 signal practice_mode_requested(exercise: int)
 signal practice_retry_requested()
 signal practice_exit_requested()
+signal practice_auto_pickup_toggled()
 signal arena_selected(arena_id: String)
 
 var _you_score_label: Label
@@ -32,6 +33,7 @@ var _banner_detail: Label
 var _practice_bar: PanelContainer
 var _practice_label: Label
 var _practice_next_btn: Button
+var _practice_auto_btn: Button
 var _arena_overlay: Control
 
 var _pause_overlay: Control
@@ -322,6 +324,11 @@ func _build_ui() -> void:
 	p_retry.focus_mode = Control.FOCUS_NONE
 	p_retry.pressed.connect(func(): practice_retry_requested.emit())
 	pbar_row.add_child(p_retry)
+	_practice_auto_btn = Button.new()
+	_practice_auto_btn.text = "AUTO: OFF"
+	_practice_auto_btn.focus_mode = Control.FOCUS_NONE
+	_practice_auto_btn.pressed.connect(func(): practice_auto_pickup_toggled.emit())
+	pbar_row.add_child(_practice_auto_btn)
 	_practice_next_btn = Button.new()
 	_practice_next_btn.text = "NEXT"
 	_practice_next_btn.focus_mode = Control.FOCUS_NONE
@@ -537,12 +544,14 @@ func hide_match_result() -> void:
 	_result_overlay.visible = false
 
 
-func update_practice_bar(active: bool, title_text: String, completed: bool) -> void:
+func update_practice_bar(active: bool, title_text: String, completed: bool, auto_pickup: bool = false) -> void:
 	if _practice_bar != null:
 		_practice_bar.visible = active
 	if _practice_label != null and active:
 		_practice_label.text = ("DONE!  " + title_text) if completed else title_text
 		_practice_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if completed else Color.WHITE)
+	if _practice_auto_btn != null:
+		_practice_auto_btn.text = "AUTO: ON" if auto_pickup else "AUTO: OFF"
 	if _countdown_label != null and active:
 		_countdown_label.text = ""
 	if _pause_overlay != null and active:
