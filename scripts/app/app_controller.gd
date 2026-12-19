@@ -1,25 +1,29 @@
 class_name AppController
 extends Node
 
-## Top-level scene controller connecting MatchController, InputProviders, Renderers and HUD.
-## Handles fixed 60 Hz physics ticking, visual feedback triggers, lifecycle pause and rematch.
+## Top-level scene controller connecting MenuShell, GameDataStore, MatchController,
+## PracticeController, InputProviders, Renderers and HUD.
+## Single unified ChatGPT v2 animation system — zero mode toggles.
 
 @onready var arena_renderer: ArenaRenderer = $ArenaRoot/ArenaRenderer
 @onready var runner_a_view: RunnerView = $ArenaRoot/RunnerA
 @onready var runner_b_view: RunnerView = $ArenaRoot/RunnerB
 @onready var rumal_view: RumalView = $ArenaRoot/Rumal
 @onready var hud: HudController = $HUD
+@onready var touch_layer: CanvasLayer = $TouchControls
 @onready var virtual_joystick: ThumbJoystick = $TouchControls/Root/VirtualJoystick
 @onready var grab_button: GrabButton = $TouchControls/Root/GrabButton
 @onready var fake_button: FakeButton = $TouchControls/Root/FakeButton
+@onready var menu_shell: MenuShell = $MenuShell
 
 var match_ctrl: MatchController = MatchController.new(GameConfig.make_phase2_tuned())
 var practice_ctrl: PracticeController = PracticeController.new()
 var human_input: LocalPlayerInput = LocalPlayerInput.new()
 var bot_input: BotFSM = BotFSM.new(MatchTypes.BotDifficulty.MEDIUM)
-var storage: SettingsStore = SettingsStore.new()
+var data_store: GameDataStore = GameDataStore.new()
 var playtest_stats: PlaytestStats = PlaytestStats.new()
 
+var _in_gameplay: bool = false
 var _debug_visible: bool = false
 var _last_phase: int = MatchTypes.MatchPhase.READY
 var _last_carrier_side: int = MatchTypes.Side.NONE
@@ -27,15 +31,20 @@ var _last_human_cd: int = 0
 var _round_first_carrier_is_human: bool = false
 var _round_human_faked: bool = false
 
+# Per-match stats for GameDataStore (kept separate from dev PlaytestStats)
+var _match_grabs: int = 0
+var _match_misses: int = 0
+var _match_fakes: int = 0
+var _match_escapes: int = 0
+var _match_catches: int = 0
+var _match_fastest_escape: float = 0.0
+var _match_active_ticks: int = 0
+var _round_pickup_tick: int = 0
+
 
 func _ready() -> void:
-	storage.load_all()
-	runner_a_view.set_participant(MatchController.PARTICIPANT_A_ID)
-	runner_b_view.set_participant(MatchController.PARTICIPANT_B_ID)
+	data_store.load_all()
 	human_input.bind_controls(virtual_joystick, grab_button, fake_button)
-
-	rumal_view.set_grab_radius(match_ctrl.tuning.grab_radius)
-	bot_input.set_grab_radius(match_ctrl.tuning.grab_radius)
 
 	# Connect match signals
 	match_ctrl.round_started.connect(_on_round_started)
@@ -55,23 +64,99 @@ func _ready() -> void:
 	hud.practice_exit_requested.connect(_on_practice_exit_requested)
 	hud.practice_auto_pickup_toggled.connect(_on_practice_auto_pickup_toggled)
 	hud.arena_selected.connect(_on_arena_selected)
+	hud.home_requested.connect(_on_home_requested)
 
-	# Apply saved difficulty if available
-	var saved_diff: String = str(storage.settings.get("difficulty", "Medium"))
-	var diff_enum: int = MatchTypes.BotDifficulty.MEDIUM
-	if saved_diff == "Easy":
-		diff_enum = MatchTypes.BotDifficulty.EASY
-	elif saved_diff == "Hard":
-		diff_enum = MatchTypes.BotDifficulty.HARD
-	bot_input.set_difficulty(diff_enum)
-	hud.set_difficulty_label(diff_enum)
-	playtest_stats.reset(MatchTypes.difficulty_name(diff_enum))
+	# Connect Phase 4 MenuShell signals
+	menu_shell.bind_store(data_store)
+	menu_shell.play_match_requested.connect(_on_menu_play_match)
+	menu_shell.start_practice_requested.connect(_on_menu_start_practice)
+	menu_shell.rematch_requested.connect(_on_rematch_requested)
+	menu_shell.arena_changed.connect(_on_arena_selected)
+	menu_shell.character_changed.connect(_on_character_selected)
+	menu_shell.difficulty_changed.connect(_on_menu_difficulty_changed)
+	menu_shell.settings_changed.connect(_apply_settings)
+	menu_shell.returned_home.connect(_on_home_requested)
 
-	match_ctrl.start_new_match(diff_enum, MatchTypes.Side.LEFT)
-	_sync_views(0.0)
+	_apply_character_selection()
+	_apply_arena_selection()
+	_apply_settings()
+	_set_gameplay_active(false)
+
+
+func _set_gameplay_active(active: bool) -> void:
+	_in_gameplay = active
+	hud.visible = active
+	touch_layer.visible = active
+	if not active:
+		human_input.clear_inputs()
+
+
+func _apply_character_selection() -> void:
+	var chosen: String = str(data_store.profile.get("selectedCharacter", "aarav"))
+	var opp: String = "kavya" if chosen == "aarav" else "aarav"
+	runner_a_view.set_participant(chosen)
+	runner_b_view.set_participant(opp)
+	arena_renderer.set_player_is_blue(chosen == "aarav")
+
+
+func _apply_arena_selection() -> void:
+	var arena_id: String = str(data_store.profile.get("selectedArena", "school"))
+	arena_renderer.load_arena(arena_id)
+	var is_wet: bool = (arena_id == "monsoon")
+	runner_a_view.is_wet_arena = is_wet
+	runner_b_view.is_wet_arena = is_wet
+
+
+func _apply_settings() -> void:
+	Loc.set_language(str(data_store.settings.get("language", "en")))
+	if virtual_joystick != null:
+		virtual_joystick.sensitivity = float(data_store.settings.get("joystickSensitivity", 1.0))
+	var left_handed: bool = bool(data_store.settings.get("leftHanded", false))
+	_apply_control_layout(left_handed)
+
+
+func _apply_control_layout(left_handed: bool) -> void:
+	if virtual_joystick == null or grab_button == null or fake_button == null:
+		return
+	if not left_handed:
+		# Standard: Joystick bottom-left, GRAB bottom-right, FAKE above-left of GRAB
+		virtual_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		virtual_joystick.offset_left = 34.0
+		virtual_joystick.offset_right = 214.0
+		grab_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		grab_button.offset_left = -188.0
+		grab_button.offset_right = -48.0
+		fake_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		fake_button.offset_left = -282.0
+		fake_button.offset_right = -186.0
+	else:
+		# Left-handed mirror: Joystick bottom-right, GRAB bottom-left, FAKE above-right of GRAB
+		virtual_joystick.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		virtual_joystick.offset_left = -214.0
+		virtual_joystick.offset_right = -34.0
+		grab_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		grab_button.offset_left = 48.0
+		grab_button.offset_right = 188.0
+		fake_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		fake_button.offset_left = 186.0
+		fake_button.offset_right = 282.0
+
+
+func _diff_name_to_enum(dname: String) -> int:
+	if dname == "Easy":
+		return MatchTypes.BotDifficulty.EASY
+	if dname == "Hard":
+		return MatchTypes.BotDifficulty.HARD
+	return MatchTypes.BotDifficulty.MEDIUM
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not _in_gameplay:
+		if event.is_action_pressed("pause"):
+			menu_shell.go_back()
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("pause"):
 		_on_pause_toggled()
 		get_viewport().set_input_as_handled()
@@ -84,13 +169,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if not match_ctrl.is_paused and match_ctrl.phase != MatchTypes.MatchPhase.MATCH_RESULT:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _in_gameplay:
+			_on_pause_toggled()
+		else:
+			menu_shell.go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if _in_gameplay and not practice_ctrl.active and not match_ctrl.is_paused and match_ctrl.phase != MatchTypes.MatchPhase.MATCH_RESULT:
 			match_ctrl.set_paused(true)
 			human_input.clear_inputs()
 
 
 func _physics_process(_delta: float) -> void:
+	if not _in_gameplay:
+		return
+
 	if practice_ctrl.active:
 		var psnap: MatchTypes.SimulationSnapshot = practice_ctrl.simulation.get_snapshot()
 		var p_intent: MatchTypes.PlayerIntent = human_input.get_intent(psnap, MatchTypes.Side.LEFT)
@@ -108,10 +201,12 @@ func _physics_process(_delta: float) -> void:
 	var intent_b: MatchTypes.PlayerIntent
 
 	if match_ctrl.phase == MatchTypes.MatchPhase.CONTEST or match_ctrl.phase == MatchTypes.MatchPhase.CARRY:
+		_match_active_ticks += 1
 		playtest_stats.record_tick(true)
 		intent_a = human_input.get_intent(snap, side_a)
 		if intent_a.fake_grab_pressed:
 			_round_human_faked = true
+			_match_fakes += 1
 			playtest_stats.record_fake_grab()
 		intent_b = bot_input.get_intent(snap, side_b)
 	else:
@@ -124,7 +219,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_sync_views(delta)
+	if _in_gameplay:
+		_sync_views(delta)
 
 
 func _sync_views(delta: float) -> void:
@@ -147,18 +243,19 @@ func _sync_views(delta: float) -> void:
 		return
 
 	arena_renderer.set_practice_target(Vector2(-1, -1))
-	hud.update_practice_bar(false, "", false)
+	hud.update_practice_bar(false, "", false, false)
 
 	var snap: MatchTypes.SimulationSnapshot = match_ctrl.simulation.get_snapshot()
 	var side_a: int = match_ctrl.get_side_for_participant(MatchController.PARTICIPANT_A_ID)
 	var side_b: int = MatchTypes.opposite_side(side_a)
 
-	# Detect fresh pickup for crisp visual feedback, grab animation & local playtest telemetry
 	if _last_carrier_side == MatchTypes.Side.NONE and snap.carrier_side != MatchTypes.Side.NONE:
 		_round_first_carrier_is_human = (snap.carrier_side == side_a)
+		_round_pickup_tick = snap.tick
 		playtest_stats.record_first_pickup(_round_first_carrier_is_human, snap.tick)
 		rumal_view.trigger_pickup_pop()
 		if snap.carrier_side == side_a:
+			_match_grabs += 1
 			runner_a_view.trigger_anim_override("grab", 0.20)
 			runner_a_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_BLUE_TEAM, 0.14)
@@ -170,10 +267,10 @@ func _sync_views(delta: float) -> void:
 			hud.show_toast("TAG THE CPU!", 1.25)
 	_last_carrier_side = snap.carrier_side
 
-	# Detect missed grab cooldown edge for crisp human feedback & telemetry
 	var human_snap_check: MatchTypes.RunnerSnapshot = snap.get_runner(side_a)
 	var cur_cd: int = human_snap_check.miss_cooldown_ticks if human_snap_check != null else 0
 	if _last_human_cd == 0 and cur_cd > 0:
+		_match_misses += 1
 		playtest_stats.record_missed_grab()
 		hud.show_toast("MISS!", 0.55)
 	_last_human_cd = cur_cd
@@ -202,6 +299,68 @@ func _sync_views(delta: float) -> void:
 	hud.update_hud(match_ctrl, snap, bot_input.get_state_name(), _debug_visible, delta)
 
 
+func _start_fresh_match() -> void:
+	_apply_character_selection()
+	_apply_arena_selection()
+	var diff_name: String = str(data_store.profile.get("selectedDifficulty", "Medium"))
+	var diff_enum: int = _diff_name_to_enum(diff_name)
+	bot_input.set_difficulty(diff_enum)
+	bot_input.reset_memory()
+	bot_input.reset()
+	hud.set_difficulty_label(diff_enum)
+
+	_match_grabs = 0
+	_match_misses = 0
+	_match_fakes = 0
+	_match_escapes = 0
+	_match_catches = 0
+	_match_fastest_escape = 0.0
+	_match_active_ticks = 0
+	playtest_stats.reset(diff_name)
+
+	practice_ctrl.stop()
+	hud.hide_round_result()
+	hud.hide_match_result()
+	human_input.clear_inputs()
+	_set_gameplay_active(true)
+	match_ctrl.start_new_match(diff_enum, MatchTypes.Side.LEFT)
+	_sync_views(0.0)
+
+
+func _on_menu_play_match() -> void:
+	_start_fresh_match()
+
+
+func _on_menu_start_practice() -> void:
+	_apply_character_selection()
+	_apply_arena_selection()
+	hud.hide_round_result()
+	hud.hide_match_result()
+	human_input.clear_inputs()
+	_set_gameplay_active(true)
+	practice_ctrl.start_exercise(0)
+	_sync_views(0.0)
+
+
+func _on_character_selected(_char_id: String) -> void:
+	_apply_character_selection()
+
+
+func _on_menu_difficulty_changed(dname: String) -> void:
+	var diff_enum: int = _diff_name_to_enum(dname)
+	bot_input.set_difficulty(diff_enum)
+	hud.set_difficulty_label(diff_enum)
+
+
+func _on_home_requested() -> void:
+	practice_ctrl.stop()
+	match_ctrl.set_paused(false)
+	hud.hide_round_result()
+	hud.hide_match_result()
+	_set_gameplay_active(false)
+	menu_shell.show_screen(MenuShell.Screen.HOME, false)
+
+
 func _on_round_started(_round_number: int, _side_a: int) -> void:
 	hud.hide_round_result()
 	hud.hide_match_result()
@@ -224,46 +383,60 @@ func _on_phase_changed(new_phase: int) -> void:
 
 
 func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int) -> void:
-	# Share observable round summary with adaptive BotFSM & record local telemetry
 	var human_escaped: bool = (result.winning_participant_id == MatchController.PARTICIPANT_A_ID and result.reason == MatchTypes.RoundReason.ESCAPE)
+	var human_caught: bool = (result.winning_participant_id == MatchController.PARTICIPANT_A_ID and result.reason == MatchTypes.RoundReason.TAG)
+	if human_escaped:
+		_match_escapes += 1
+		var esc_sec: float = float(maxi(1, result.simulation_tick - _round_pickup_tick)) * GameConfig.FIXED_DT
+		if _match_fastest_escape <= 0.0 or esc_sec < _match_fastest_escape:
+			_match_fastest_escape = esc_sec
+	elif human_caught:
+		_match_catches += 1
+
 	bot_input.notify_round_outcome(_round_first_carrier_is_human, human_escaped, _round_human_faked)
 	playtest_stats.record_round_result(result)
+
 	if result.reason == MatchTypes.RoundReason.TAG:
 		arena_renderer.trigger_flash(GameConfig.COLOR_TAG_ALERT, 0.24)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
-			runner_a_view.trigger_anim_override("tag", 1.8)
-			runner_b_view.trigger_anim_override("defeat", 1.8)
+			runner_a_view.trigger_anim_override("tag", 1.0)
+			runner_b_view.trigger_anim_override("defeat", 1.0)
 			runner_a_view.trigger_tag_impact()
 		else:
-			runner_b_view.trigger_anim_override("tag", 1.8)
-			runner_a_view.trigger_anim_override("defeat", 1.8)
+			runner_b_view.trigger_anim_override("tag", 1.0)
+			runner_a_view.trigger_anim_override("defeat", 1.0)
 			runner_b_view.trigger_tag_impact()
 	elif result.reason == MatchTypes.RoundReason.ESCAPE:
 		rumal_view.set_victory_wave(true)
 		var win_col: Color = GameConfig.COLOR_BLUE_TEAM if result.winning_participant_id == MatchController.PARTICIPANT_A_ID else GameConfig.COLOR_GOLD_TEAM
 		arena_renderer.trigger_flash(win_col, 0.22)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
-			runner_a_view.trigger_anim_override("victory", 1.8)
-			runner_b_view.trigger_anim_override("defeat", 1.8)
+			runner_a_view.trigger_anim_override("victory", 1.0)
+			runner_b_view.trigger_anim_override("defeat", 1.0)
 			runner_a_view.trigger_burst(GameConfig.COLOR_BLUE_TEAM)
 		else:
-			runner_b_view.trigger_anim_override("victory", 1.8)
-			runner_a_view.trigger_anim_override("defeat", 1.8)
+			runner_b_view.trigger_anim_override("victory", 1.0)
+			runner_a_view.trigger_anim_override("defeat", 1.0)
 			runner_b_view.trigger_burst(GameConfig.COLOR_GOLD_TEAM)
 	hud.show_round_result(result, score_a, score_b)
 
 
 func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
-	if summary.winner_participant_id == MatchController.PARTICIPANT_A_ID:
-		runner_a_view.trigger_anim_override("victory", 99.0)
-		runner_b_view.trigger_anim_override("defeat", 99.0)
-	elif summary.winner_participant_id == MatchController.PARTICIPANT_B_ID:
-		runner_b_view.trigger_anim_override("victory", 99.0)
-		runner_a_view.trigger_anim_override("defeat", 99.0)
-	storage.record_match_summary(summary, MatchController.PARTICIPANT_A_ID)
+	var duration_sec: float = float(_match_active_ticks) * GameConfig.FIXED_DT
+	data_store.record_completed_match(
+		summary,
+		MatchController.PARTICIPANT_A_ID,
+		_match_grabs,
+		_match_misses,
+		_match_fakes,
+		_match_fastest_escape,
+		duration_sec,
+		false
+	)
 	playtest_stats.save_local_report()
 	print("[PlaytestStats] %s" % JSON.stringify(playtest_stats.to_dict()))
-	hud.show_match_result(summary)
+	_set_gameplay_active(false)
+	menu_shell.open_result_screen(summary, MatchController.PARTICIPANT_A_ID, _match_grabs, _match_escapes, _match_catches, duration_sec)
 
 
 func _on_pause_toggled() -> void:
@@ -288,20 +461,14 @@ func _on_restart_round_requested() -> void:
 
 
 func _on_rematch_requested() -> void:
-	hud.hide_round_result()
-	hud.hide_match_result()
-	human_input.clear_inputs()
-	bot_input.reset_memory()
-	bot_input.reset()
-	playtest_stats.reset(MatchTypes.difficulty_name(match_ctrl.difficulty))
-	match_ctrl.rematch()
+	_start_fresh_match()
 
 
 func _on_difficulty_selected(diff: int) -> void:
+	var dname: String = MatchTypes.difficulty_name(diff)
+	data_store.set_selected_difficulty(dname)
 	bot_input.set_difficulty(diff)
 	match_ctrl.difficulty = diff
-	storage.settings["difficulty"] = MatchTypes.difficulty_name(diff)
-	storage.save_settings()
 
 
 func _on_debug_toggled() -> void:
@@ -330,11 +497,7 @@ func _on_practice_retry_requested() -> void:
 
 
 func _on_practice_exit_requested() -> void:
-	practice_ctrl.stop()
-	arena_renderer.set_practice_target(Vector2(-1, -1))
-	hud.update_practice_bar(false, "", false, false)
-	human_input.clear_inputs()
-	match_ctrl.rematch()
+	_on_home_requested()
 
 
 func _on_practice_auto_pickup_toggled() -> void:
@@ -343,8 +506,7 @@ func _on_practice_auto_pickup_toggled() -> void:
 
 
 func _on_arena_selected(arena_id: String) -> void:
-	arena_renderer.load_arena(arena_id)
-	var is_wet: bool = (arena_id == "monsoon")
-	runner_a_view.is_wet_arena = is_wet
-	runner_b_view.is_wet_arena = is_wet
-	hud.show_toast("ARENA: %s" % str(ArenaRenderer.ARENA_LABELS.get(arena_id, arena_id)), 1.2)
+	data_store.set_selected_arena(arena_id)
+	_apply_arena_selection()
+	if _in_gameplay:
+		hud.show_toast("ARENA: %s" % str(ArenaRenderer.ARENA_LABELS.get(arena_id, arena_id)), 1.2)

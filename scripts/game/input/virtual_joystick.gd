@@ -8,6 +8,7 @@ signal direction_changed(dir: Vector2)
 
 @export var max_radius: float = 68.0
 @export var deadzone_ratio: float = 0.12
+@export var sensitivity: float = 1.0
 
 var direction: Vector2 = Vector2.ZERO
 var _touch_index: int = -1
@@ -61,7 +62,8 @@ func _update_knob(global_pt: Vector2) -> void:
 	if ratio < deadzone_ratio:
 		direction = Vector2.ZERO
 	else:
-		direction = delta.normalized() * clampf((ratio - deadzone_ratio) / (1.0 - deadzone_ratio), 0.0, 1.0)
+		var scaled: float = clampf(((ratio - deadzone_ratio) / (1.0 - deadzone_ratio)) * sensitivity, 0.0, 1.0)
+		direction = delta.normalized() * scaled
 
 	direction_changed.emit(direction)
 	queue_redraw()

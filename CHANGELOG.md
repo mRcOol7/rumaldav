@@ -2,6 +2,27 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.5.0-phase4-ui-and-persistence] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-4-start-checkpoint` (`2a1fa2f`).
+- **Complete Phase 4 Navigation & UI Shell** (`scripts/ui/menu_shell.gd`, `scripts/ui/ui_theme_helper.gd`):
+  - **Splash** (`splash_bg.png` + `app_icon.png`, smooth fade to Home).
+  - **Home** (player avatar/name/profile, Settings/Sound/EN-GU, animated Aarav & Kavya, golden `PLAY`, `Practice`, `Characters`, `Arenas`, `Stats`).
+  - **Mode Select** (`VS Computer`, `Practice`, `Local Multiplayer` Coming Soon, `Online Multiplayer` Coming Soon, `Quick Play`).
+  - **Character Select** (`Aarav` / `Kavya` animated previews; selecting Kavya assigns Aarav to CPU and swaps home-line colours cleanly with identical physics).
+  - **Arena Select** (responsive 3×2 grid with cached downscaled thumbnails for all 6 arenas).
+  - **Difficulty Select** (`Easy`, `Medium`, `Hard` with concise behaviour descriptions).
+  - **Profile** (editable local name, avatar, win %, current & best streak).
+  - **Statistics & History** (lifetime counters, fastest escape, total playtime, scrollable last 50 matches).
+  - **Settings** (EN/GU, SFX, Music, Vibration, Reduced Motion, **Left-Handed Controls**, **Joystick Sensitivity**, Reset Stats with confirmation, How to Play, About).
+  - **Match Result Screen** (victory/defeat/draw, outcome animation, confetti particles, grabs/escapes/catches/duration, `Rematch`, `Arena`, `Home`).
+- **Versioned local JSON persistence** (`scripts/data/game_data_store.gd`): `profile.json`, `settings.json`, `statistics.json`, `match_history.json` with atomic temp writes, `.bak` backup recovery, migration hooks, duplicate match prevention, and Practice exclusion.
+- Offline **English / Gujarati** helper (`scripts/app/loc.gd`) + expanded `localization/translations.json`.
+- Android back-button handling (`NOTIFICATION_WM_GO_BACK_REQUEST`) and smooth fade transition input-locking.
+- `tests/verify_phase4.gd` verifying all Phase 4 persistence, navigation, localization, and recovery flows.
+- [PHASE4_MISSING_ASSETS.md](PHASE4_MISSING_ASSETS.md) documenting Gujarati font & future audio/UI assets.
+
 ## [0.4.3-phase3.3-human-playtest-polish] - 2026-12-19
 
 ### Added

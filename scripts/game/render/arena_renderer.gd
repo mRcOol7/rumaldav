@@ -19,6 +19,7 @@ const ARENA_LABELS: Dictionary = {
 
 var current_arena_id: String = "school"
 var side_a: int = MatchTypes.Side.LEFT
+var player_is_blue: bool = true
 var show_debug: bool = false
 var practice_target_world: Vector2 = Vector2(-1, -1)
 
@@ -90,6 +91,12 @@ func set_side_a(p_side_a: int) -> void:
 		queue_redraw()
 
 
+func set_player_is_blue(is_blue: bool) -> void:
+	if player_is_blue != is_blue:
+		player_is_blue = is_blue
+		queue_redraw()
+
+
 func set_debug_visible(enabled: bool) -> void:
 	if show_debug != enabled:
 		show_debug = enabled
@@ -144,9 +151,11 @@ func _draw() -> void:
 		var glow_pulse: float = 0.08 + 0.03 * sin(_env_time * 2.0)
 		draw_circle(Vector2(center_px.x, center_px.y), 320.0, Color(0.55, 0.92, 1.0, glow_pulse))
 
-	# Subtle safe-zone tint behind each home line
-	var left_color: Color = GameConfig.COLOR_BLUE_TEAM if side_a == MatchTypes.Side.LEFT else GameConfig.COLOR_GOLD_TEAM
-	var right_color: Color = GameConfig.COLOR_GOLD_TEAM if side_a == MatchTypes.Side.LEFT else GameConfig.COLOR_BLUE_TEAM
+	# Subtle safe-zone tint behind each home line (swaps cleanly when player chooses Kavya!)
+	var p_col: Color = GameConfig.COLOR_BLUE_TEAM if player_is_blue else GameConfig.COLOR_GOLD_TEAM
+	var c_col: Color = GameConfig.COLOR_GOLD_TEAM if player_is_blue else GameConfig.COLOR_BLUE_TEAM
+	var left_color: Color = p_col if side_a == MatchTypes.Side.LEFT else c_col
+	var right_color: Color = c_col if side_a == MatchTypes.Side.LEFT else p_col
 	var tint_alpha: float = 0.16 if current_arena_id == "stadium" else 0.10
 	draw_rect(Rect2(0, 0, left_home_px, h), Color(left_color.r, left_color.g, left_color.b, tint_alpha))
 	draw_rect(Rect2(right_home_px, 0, w - right_home_px, h), Color(right_color.r, right_color.g, right_color.b, tint_alpha))

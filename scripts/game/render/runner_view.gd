@@ -66,7 +66,7 @@ func _ready() -> void:
 
 func set_participant(id: String) -> void:
 	participant_id = id
-	_is_blue = (participant_id == MatchController.PARTICIPANT_A_ID)
+	_is_blue = (participant_id == "aarav")
 	_configure_visuals()
 	queue_redraw()
 

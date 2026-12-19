@@ -1,0 +1,8 @@
+# Rumal Daav · Phase 4 assets
+
+Checkpoint the current project. Merge this pack's assets directory into the project root, checking for existing files first. Preserve the music .ogg.import sidecar so the track loops. Let Godot import everything. Run godot --headless --script verify_pack.gd from the root after import, then run the existing project tests. The pack test checks the listed resources.
+
+- Use rumal_daav_logo.png on Home and Splash. Use a native Gujarati Label with Noto Sans Gujarati Bold for રૂમાલ દાવ in Gujarati mode. Apply both fonts as Gujarati fallbacks, retaining the existing Latin font. Keep the licence in distribution. Check shaping and clipping on phone.
+- Use the matching portrait in Profile and Home. For btn_frame_gold.png start with NinePatchRect margins of 48 px on the sides and 44 px vertically, then adjust visually. Use a separate dark navy localized Play label.
+- Connect one persistent AudioStreamPlayer to Music, start playground_bgm once, and avoid restarting on navigation. Use SFX players for UI clicks, GO whistle, grab success, missed grab, tag, escape and victory. Play match_win only once on a player win. The escape cue is a synthesized celebratory flourish. Suppress duplicate events during replay and pause. Respect saved music, effects and mute settings. Start music near -16 dB and effects near -7 dB, then check actual phone volume.
+- Keep the single v2 animation system and existing rules. Test toggles after relaunch, home/rematch transitions, Gujarati screens and the music loop. Leave RD-04 pending. Report any visual, audio or Android issues separately.

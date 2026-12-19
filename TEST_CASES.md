@@ -19,6 +19,7 @@ Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 | T12 | Offline launch with sound disabled remains understandable | **Not yet verified** | Pending manual device check (game is already offline-only with no audio yet). |
 | T13 | Stability over 20+ matches and repeated pauses | **Partially verified** | 100-match headless bot soak passed (`303` escapes, `88` tags, `0` timeouts). Interactive UI soak pending. |
 | T14 | Corrupted save / recovery fallback | **Not yet verified** | Atomic write + `.bak` fallback written in `SettingsStore`; fault-injection test pending. |
+| Phase 4 | Navigation, back stack, profile edit, character/arena/difficulty persistence, stats math, duplicate guard, practice exclusion, `.bak` recovery, EN/GU switch, rematch | **Verified (Pass)** | `tests/verify_phase4.gd` (`PASSED: 7 \| FAILED: 0`) |
 | Phase 3.3 | Practice auto-pickup (default OFF), transitions `3s/1.5s/1s`, `PlaytestStats` 13 metrics | **Verified (Pass)** | `tests/verify_practice.gd` (`PASSED: 8 \| FAILED: 0`) |
 | Practice | All 5 Practice Mode exercises (`MOVE`, `GRAB`, `RETURN HOME`, `CATCH`, `FAKE GRAB`) complete | **Verified (Pass)** | `tests/verify_practice.gd` |
 | Phase 3.2 | 720-match 6-strategy benchmark across Easy/Medium/Hard (fixed passive-wait timeout) | **Verified (Pass)** | `tests/strategy_benchmark.gd` → [STRATEGY_BENCHMARK_REPORT.md](STRATEGY_BENCHMARK_REPORT.md) |

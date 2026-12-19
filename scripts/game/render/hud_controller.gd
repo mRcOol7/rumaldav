@@ -17,6 +17,7 @@ signal practice_retry_requested()
 signal practice_exit_requested()
 signal practice_auto_pickup_toggled()
 signal arena_selected(arena_id: String)
+signal home_requested()
 
 var _you_score_label: Label
 var _cpu_score_label: Label
@@ -268,6 +269,11 @@ func _build_ui() -> void:
 	arena_btn.expand_icon = true
 	arena_btn.pressed.connect(func(): _arena_overlay.visible = true)
 	pause_vbox.add_child(arena_btn)
+	var home_btn := _make_button("HOME")
+	home_btn.icon = _load_icon("res://rumal_art/ui/home.tres")
+	home_btn.expand_icon = true
+	home_btn.pressed.connect(func(): home_requested.emit())
+	pause_vbox.add_child(home_btn)
 	root.add_child(_pause_overlay)
 
 	# --- Arena Selection Overlay (All 6 rumal_art arenas) ---

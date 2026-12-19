@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/app/app_controller.gd" id="1_app"]
 [ext_resource type="Script" path="res://scripts/game/render/arena_renderer.gd" id="2_arena"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/match/rumal.tscn" id="4_rumal"]
 [ext_resource type="Script" path="res://scripts/game/render/hud_controller.gd" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/match/touch_controls.tscn" id="6_touch"]
+[ext_resource type="Script" path="res://scripts/ui/menu_shell.gd" id="7_menu"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_app")
@@ -32,3 +33,6 @@ position = Vector2(500, 280)
 script = ExtResource("5_hud")
 
 [node name="TouchControls" parent="." instance=ExtResource("6_touch")]
+
+[node name="MenuShell" type="CanvasLayer" parent="."]
+script = ExtResource("7_menu")
