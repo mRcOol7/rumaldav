@@ -52,7 +52,6 @@ func _ready() -> void:
 	hud.practice_retry_requested.connect(_on_practice_retry_requested)
 	hud.practice_exit_requested.connect(_on_practice_exit_requested)
 	hud.arena_selected.connect(_on_arena_selected)
-	hud.sprite_mode_toggled.connect(_on_sprite_mode_toggled)
 
 	# Apply saved difficulty if available
 	var saved_diff: String = str(storage.settings.get("difficulty", "Medium"))
@@ -323,11 +322,3 @@ func _on_arena_selected(arena_id: String) -> void:
 	runner_a_view.is_wet_arena = is_wet
 	runner_b_view.is_wet_arena = is_wet
 	hud.show_toast("ARENA: %s" % str(ArenaRenderer.ARENA_LABELS.get(arena_id, arena_id)), 1.2)
-
-
-func _on_sprite_mode_toggled() -> void:
-	var next_mode: int = (runner_a_view.visual_mode + 1) % 3
-	runner_a_view.set_visual_mode(next_mode)
-	runner_b_view.set_visual_mode(next_mode)
-	var mode_names: Array[String] = ["ChatGPT", "Rig", "Hybrid"]
-	hud.set_sprite_mode_label(mode_names[next_mode])

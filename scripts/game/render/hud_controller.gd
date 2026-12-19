@@ -16,7 +16,6 @@ signal practice_mode_requested(exercise: int)
 signal practice_retry_requested()
 signal practice_exit_requested()
 signal arena_selected(arena_id: String)
-signal sprite_mode_toggled()
 
 var _you_score_label: Label
 var _cpu_score_label: Label
@@ -34,7 +33,6 @@ var _practice_bar: PanelContainer
 var _practice_label: Label
 var _practice_next_btn: Button
 var _arena_overlay: Control
-var _sprite_mode_btn: Button
 
 var _pause_overlay: Control
 var _result_overlay: Control
@@ -268,9 +266,6 @@ func _build_ui() -> void:
 	arena_btn.expand_icon = true
 	arena_btn.pressed.connect(func(): _arena_overlay.visible = true)
 	pause_vbox.add_child(arena_btn)
-	_sprite_mode_btn = _make_button("SPRITE: ChatGPT")
-	_sprite_mode_btn.pressed.connect(func(): sprite_mode_toggled.emit())
-	pause_vbox.add_child(_sprite_mode_btn)
 	root.add_child(_pause_overlay)
 
 	# --- Arena Selection Overlay (All 6 rumal_art arenas) ---
@@ -413,11 +408,6 @@ func set_difficulty_label(diff: int) -> void:
 	_current_difficulty = diff
 	if _diff_button != null:
 		_diff_button.text = "AI: %s" % MatchTypes.difficulty_name(diff)
-
-
-func set_sprite_mode_label(mode_name: String) -> void:
-	if _sprite_mode_btn != null:
-		_sprite_mode_btn.text = "SPRITE: %s" % mode_name
 
 
 func _load_icon(path: String) -> Texture2D:

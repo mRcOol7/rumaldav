@@ -1,18 +1,22 @@
 class_name RunnerView
 extends Node2D
 
-## Integrates the ChatGPT 8-frame running sprite sheets via AnimatedSprite2D
-## synced to movement speed, while preserving CharacterRig2D as a live fallback toggle.
-## Uses rumal_art AtlasTextures for arena-aware footstep dust/splash VFX.
+## Unified ChatGPT v2 AnimatedSprite2D runner view for Aarav and Kavya.
+## Single permanent visual style across every action:
+## - Smooth directional hysteresis (prevents diagonal flickering between run / run_up / run_down)
+## - Speed-synced animation playback & crisp ground contact shadow synced to flight frames
+## - Per-frame carry hand anchor (flipped cleanly on horizontal mirroring)
+## - Overlap team base ring & tag impact starburst (zero physical blocking)
+## - Arena-aware dust / monsoon splash AtlasTexture VFX
 
 @export var participant_id: String = "aarav"
-@onready var rig: CharacterRig2D = $CharacterRig
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var hand_anchor: Marker2D = $HandAnchor
 
-const CHATGPT_SPRITE_SCALE: Vector2 = Vector2(0.42, 0.42)
+const SPRITE_SCALE: Vector2 = Vector2(0.42, 0.42)
+const SPRITE_FOOT_OFFSET: Vector2 = Vector2(0.0, -142.0)
 
-# Per-frame front-fist anchor offsets for the 8-frame carry clip (right-facing; flipped X when facing left)
+# Per-frame front-fist anchor offsets for the 8-frame carry clip (right-facing; flipped X when left)
 const CARRY_HAND_OFFSETS: Array[Vector2] = [
 	Vector2(34.0, -58.0),
 	Vector2(30.0, -54.0),
@@ -24,17 +28,7 @@ const CARRY_HAND_OFFSETS: Array[Vector2] = [
 	Vector2(36.0, -66.0),
 ]
 
-enum VisualMode {
-	CHATGPT = 0,
-	RIG = 1,
-	HYBRID = 2,
-}
-
-var visual_mode: int = VisualMode.CHATGPT
-var use_articulated_rig: bool = false  # Kept synced for compatibility
 var is_wet_arena: bool = false
-var _shadow_scale: float = 1.0
-var _tag_impact_timer: float = 0.0
 
 var _is_blue: bool = true
 var _side: int = MatchTypes.Side.LEFT
@@ -48,8 +42,11 @@ var _facing_dir: float = 1.0
 var _override_anim: String = ""
 var _override_timer: float = 0.0
 var _current_anim: String = "idle"
+var _last_run_dir_anim: String = "run"
+var _shadow_scale: float = 1.0
 var _burst_timer: float = 0.0
 var _burst_color: Color = Color.WHITE
+var _tag_impact_timer: float = 0.0
 var _dust_spawn_timer: float = 0.0
 var _dust_puffs: Array[Dictionary] = []
 
@@ -74,43 +71,27 @@ func set_participant(id: String) -> void:
 	queue_redraw()
 
 
-func set_use_articulated_rig(enabled: bool) -> void:
-	visual_mode = VisualMode.RIG if enabled else VisualMode.CHATGPT
-	use_articulated_rig = enabled
-	_configure_visuals()
-
-
-func set_visual_mode(mode: int) -> void:
-	visual_mode = mode % 3
-	use_articulated_rig = (visual_mode == VisualMode.RIG)
-	_configure_visuals()
-
-
-func trigger_tag_impact() -> void:
-	_tag_impact_timer = 0.36
-	trigger_burst(GameConfig.COLOR_TAG_ALERT)
-
-
 func _configure_visuals() -> void:
+	if sprite == null:
+		return
 	var char_key: String = "aarav" if _is_blue else "kavya"
-	var has_sprites: bool = CharacterAnimator.has_all_core_assets(char_key)
-	var show_rig: bool = use_articulated_rig or not has_sprites
-
-	if rig != null:
-		rig.is_blue = _is_blue
-		rig.visible = show_rig
-	if sprite != null:
-		if has_sprites:
-			sprite.sprite_frames = CharacterAnimator.build_sprite_frames(char_key)
-			sprite.scale = CHATGPT_SPRITE_SCALE
-			sprite.centered = true
-			sprite.offset = Vector2(0, -142)
-		sprite.visible = not show_rig
+	sprite.sprite_frames = CharacterAnimator.build_sprite_frames(char_key)
+	sprite.scale = SPRITE_SCALE
+	sprite.centered = true
+	sprite.offset = SPRITE_FOOT_OFFSET
+	sprite.visible = true
+	if sprite.sprite_frames.has_animation("idle"):
+		sprite.play("idle")
 
 
 func trigger_burst(color: Color) -> void:
 	_burst_color = color
 	_burst_timer = 0.42
+
+
+func trigger_tag_impact() -> void:
+	_tag_impact_timer = 0.36
+	trigger_burst(GameConfig.COLOR_TAG_ALERT)
 
 
 func trigger_anim_override(anim_name: String, duration: float) -> void:
@@ -148,7 +129,7 @@ func apply_snapshot(
 	_tag_eligible = tag_eligible
 
 	var default_facing: float = 1.0 if _side == MatchTypes.Side.LEFT else -1.0
-	if absf(runner.velocity.x) > 0.8:
+	if absf(runner.velocity.x) > 0.9:
 		_facing_dir = 1.0 if runner.velocity.x > 0.0 else -1.0
 	else:
 		_facing_dir = default_facing
@@ -166,6 +147,7 @@ func apply_snapshot(
 		if _override_timer <= 0.0:
 			_override_anim = ""
 
+	# Select unified animation clip with hysteresis on vertical/horizontal transitions
 	if not _override_anim.is_empty():
 		_current_anim = _override_anim
 	elif _fake_grab_ticks > 0:
@@ -175,25 +157,25 @@ func apply_snapshot(
 	elif speed > 1.5:
 		var abs_x: float = absf(runner.velocity.x)
 		var abs_y: float = absf(runner.velocity.y)
-		if not showing_rig_check() and abs_y > abs_x * 1.45 and sprite != null and sprite.sprite_frames != null:
+		var enter_vert: bool = (abs_y > abs_x * 1.55)
+		var stay_vert: bool = (abs_y > abs_x * 1.20)
+		var use_vert: bool = stay_vert if (_last_run_dir_anim == "run_up" or _last_run_dir_anim == "run_down") else enter_vert
+		if use_vert and sprite != null and sprite.sprite_frames != null:
 			if runner.velocity.y < 0.0 and sprite.sprite_frames.has_animation("run_up"):
-				_current_anim = "run_up"
+				_last_run_dir_anim = "run_up"
 			elif runner.velocity.y > 0.0 and sprite.sprite_frames.has_animation("run_down"):
-				_current_anim = "run_down"
+				_last_run_dir_anim = "run_down"
 			else:
-				_current_anim = "run"
+				_last_run_dir_anim = "run"
 		else:
-			_current_anim = "run"
+			_last_run_dir_anim = "run"
+		_current_anim = _last_run_dir_anim
 	else:
 		_current_anim = "idle"
+		_last_run_dir_anim = "run"
 
-	var showing_rig: bool = showing_rig_check()
-	if showing_rig:
-		rig.update_pose(runner.velocity, _current_anim, _is_carrier, default_facing, delta)
-		if hand_anchor != null:
-			hand_anchor.position = rig.get_hand_anchor_local()
-	elif sprite != null:
-		# Mirror side poses only; never mirror front/back vertical running clips
+	if sprite != null:
+		# Mirror side clips only; keep front/back vertical clips unmirrored
 		if _current_anim == "run_up" or _current_anim == "run_down":
 			sprite.flip_h = false
 		else:
@@ -203,9 +185,14 @@ func apply_snapshot(
 			if sprite.animation != _current_anim:
 				sprite.play(_current_anim)
 			if _current_anim == "run" or _current_anim == "run_up" or _current_anim == "run_down" or _current_anim == "carry":
-				sprite.speed_scale = clampf(speed / GameConfig.FREE_SPEED, 0.25, 1.35)
+				sprite.speed_scale = clampf(speed / GameConfig.FREE_SPEED, 0.35, 1.30)
 			else:
 				sprite.speed_scale = 1.0
+
+		# Dynamic contact shadow synced cleanly to airborne flight frames (3 & 7)
+		var is_flight: bool = ((_current_anim == "run" or _current_anim == "carry") and (sprite.frame == 3 or sprite.frame == 7))
+		_shadow_scale = lerpf(_shadow_scale, 0.78 if is_flight else 1.0, clampf(delta * 14.0, 0.0, 1.0))
+
 		if hand_anchor != null:
 			if _current_anim == "carry":
 				var f_idx: int = posmod(sprite.frame, CARRY_HAND_OFFSETS.size())
@@ -220,24 +207,6 @@ func apply_snapshot(
 		_burst_timer = maxf(0.0, _burst_timer - delta)
 	if _tag_impact_timer > 0.0:
 		_tag_impact_timer = maxf(0.0, _tag_impact_timer - delta)
-
-	# Synchronise contact shadow size with airborne flight frames (3 & 7)
-	if not showing_rig and sprite != null and (_current_anim == "run" or _current_anim == "carry"):
-		var is_flight: bool = (sprite.frame == 3 or sprite.frame == 7)
-		_shadow_scale = lerpf(_shadow_scale, 0.78 if is_flight else 1.0, clampf(delta * 14.0, 0.0, 1.0))
-		if visual_mode == VisualMode.HYBRID:
-			# Hybrid mode adds subtle forward run lean & gentle plant compression without horizontal stretching
-			sprite.rotation = clampf(runner.velocity.x * 0.0045, -0.09, 0.09)
-			var plant_y: float = 0.96 if (sprite.frame == 1 or sprite.frame == 5) else 1.0
-			sprite.scale = Vector2(CHATGPT_SPRITE_SCALE.x, CHATGPT_SPRITE_SCALE.y * plant_y)
-		else:
-			sprite.rotation = 0.0
-			sprite.scale = CHATGPT_SPRITE_SCALE
-	else:
-		_shadow_scale = lerpf(_shadow_scale, 1.0, clampf(delta * 10.0, 0.0, 1.0))
-		if sprite != null:
-			sprite.rotation = 0.0
-			sprite.scale = CHATGPT_SPRITE_SCALE
 
 	var moved_delta: Vector2 = position - prev_pos
 	var alive: Array[Dictionary] = []
@@ -264,10 +233,6 @@ func _spawn_dust_puff(vel: Vector2) -> void:
 	})
 
 
-func showing_rig_check() -> bool:
-	return rig != null and rig.visible
-
-
 func get_hand_global_position() -> Vector2:
 	if hand_anchor != null:
 		return hand_anchor.global_position
@@ -289,26 +254,16 @@ func _draw() -> void:
 		else:
 			draw_circle(pos, sz * 0.35, Color(0.99, 0.94, 0.82, alpha))
 
-	# Natural ground contact shadow directly beneath feet (synced to flight frames!)
+	# Ground contact shadow directly beneath feet (synced to flight frames)
 	var sh_alpha: float = 0.24 + 0.14 * _shadow_scale
 	draw_set_transform(Vector2(0, 3), 0.0, Vector2(_shadow_scale, 0.34 * _shadow_scale))
 	draw_circle(Vector2.ZERO, 28.0, Color(0.18, 0.11, 0.05, sh_alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Crisp team base ring so overlapping runners never visually merge (zero physical blocking)
+	# Crisp team-coloured overlap base ring (never blocks movement)
 	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.38))
 	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 28, Color(body_color.r, body_color.g, body_color.b, 0.42), 2.5)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# Tag impact starburst rays on successful contact
-	if _tag_impact_timer > 0.0:
-		var it: float = 1.0 - (_tag_impact_timer / 0.36)
-		var ray_alpha: float = (1.0 - it) * 0.95
-		for i in range(8):
-			var ang: float = (TAU / 8.0) * float(i) + 0.2
-			var p_in := Vector2(cos(ang), sin(ang)) * (18.0 + it * 18.0) + Vector2(0, -52)
-			var p_out := Vector2(cos(ang), sin(ang)) * (36.0 + it * 34.0) + Vector2(0, -52)
-			draw_line(p_in, p_out, Color(1.0, 0.92, 0.25, ray_alpha), 3.6 * (1.0 - it * 0.5))
 
 	# Ready-to-grab ring under feet
 	if _in_grab_range and _miss_cooldown_ticks == 0:
@@ -322,6 +277,16 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.40))
 		draw_arc(Vector2.ZERO, 36.0, 0.0, TAU, 36, ring_col, 5.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Tag impact starburst rays on successful contact
+	if _tag_impact_timer > 0.0:
+		var it: float = 1.0 - (_tag_impact_timer / 0.36)
+		var ray_alpha: float = (1.0 - it) * 0.95
+		for i in range(8):
+			var ang: float = (TAU / 8.0) * float(i) + 0.2
+			var p_in := Vector2(cos(ang), sin(ang)) * (18.0 + it * 18.0) + Vector2(0, -52)
+			var p_out := Vector2(cos(ang), sin(ang)) * (36.0 + it * 34.0) + Vector2(0, -52)
+			draw_line(p_in, p_out, Color(1.0, 0.92, 0.25, ray_alpha), 3.6 * (1.0 - it * 0.5))
 
 	# Visual fake-grab ring at hand reach
 	if _fake_grab_ticks > 0 and hand_anchor != null:

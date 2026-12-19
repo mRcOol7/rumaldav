@@ -1,12 +1,11 @@
 class_name CharacterAnimator
 extends RefCounted
 
-## Builds SpriteFrames for Aarav and Kavya.
-## Prioritises the staged ChatGPT v2 96-frame pack (assets/art/characters/<id>/chatgpt_v2/)
-## supporting all 10 clips:
+## Unified ChatGPT v2 SpriteFrames loader for Aarav and Kavya.
+## Loads all 10 multi-frame clips (96 total frames across both runners):
 ##   idle (4), run (8), run_up (4), run_down (4), grab (4),
 ##   fake_grab (4), carry (8), tag (4), victory (4), defeat (4)
-## Loop rules match references/chatgpt_v2/ANTIGRAVITY.md:
+## Loop rules:
 ##   - Loop: idle, run, run_up, run_down, carry, victory
 ##   - Play once (hold final pose): grab, fake_grab, tag, defeat
 
@@ -41,38 +40,20 @@ static func build_sprite_frames(character_id: String) -> SpriteFrames:
 		frames.remove_animation("default")
 
 	var v2_dir: String = "res://assets/art/characters/%s/chatgpt_v2/" % character_id
-	if has_chatgpt_v2_frames(character_id):
-		for clip in V2_CLIP_CONFIG.keys():
-			var cfg: Dictionary = V2_CLIP_CONFIG[clip]
-			var count: int = int(cfg["count"])
-			var fps: float = float(cfg["fps"])
-			var loop: bool = bool(cfg["loop"])
-			var texs: Array = []
-			for i in range(count):
-				var t: Texture2D = _load_tex("%s%s/frame_%d.png" % [v2_dir, clip, i])
+	for clip in V2_CLIP_CONFIG.keys():
+		var cfg: Dictionary = V2_CLIP_CONFIG[clip]
+		var count: int = int(cfg["count"])
+		var fps: float = float(cfg["fps"])
+		var loop: bool = bool(cfg["loop"])
+		var texs: Array = []
+		for i in range(count):
+			var path: String = "%s%s/frame_%d.png" % [v2_dir, clip, i]
+			if ResourceLoader.exists(path):
+				var t: Texture2D = load(path) as Texture2D
 				if t != null:
 					texs.append(t)
-			if not texs.is_empty():
-				_add_anim(frames, clip, texs, fps, loop)
-		return frames
-
-	# Fallback to earlier single-pose / v1 run sheets if v2 folder not present
-	var base_dir: String = "res://assets/art/characters/%s/" % character_id
-	var idle_tex: Texture2D = _load_tex(base_dir + "idle.png")
-	var chatgpt_run: Array[Texture2D] = []
-	for i in range(8):
-		var t: Texture2D = _load_tex(base_dir + "chatgpt_run/run_%d.png" % i)
-		if t != null:
-			chatgpt_run.append(t)
-	var run_frames: Array = chatgpt_run if chatgpt_run.size() >= 4 else [idle_tex]
-	_add_anim(frames, "idle", [idle_tex] if idle_tex != null else run_frames, 4.0, true)
-	_add_anim(frames, "run", run_frames, 11.0, true)
-	_add_anim(frames, "grab", [run_frames[0]], 10.0, false)
-	_add_anim(frames, "fake_grab", [run_frames[0]], 10.0, false)
-	_add_anim(frames, "carry", run_frames, 11.0, true)
-	_add_anim(frames, "tag", [run_frames[0]], 10.0, false)
-	_add_anim(frames, "victory", [idle_tex] if idle_tex != null else run_frames, 6.0, true)
-	_add_anim(frames, "defeat", [idle_tex] if idle_tex != null else run_frames, 4.0, false)
+		if not texs.is_empty():
+			_add_anim(frames, clip, texs, fps, loop)
 	return frames
 
 
@@ -81,16 +62,8 @@ static func has_chatgpt_v2_frames(character_id: String) -> bool:
 	return ResourceLoader.exists(v2_dir + "run/frame_0.png") and ResourceLoader.exists(v2_dir + "idle/frame_0.png")
 
 
-static func has_chatgpt_run_frames(character_id: String) -> bool:
-	var base_dir: String = "res://assets/art/characters/%s/chatgpt_run/" % character_id
-	for i in range(8):
-		if not ResourceLoader.exists(base_dir + "run_%d.png" % i):
-			return false
-	return true
-
-
 static func has_all_core_assets(character_id: String) -> bool:
-	return has_chatgpt_v2_frames(character_id) or has_chatgpt_run_frames(character_id)
+	return has_chatgpt_v2_frames(character_id)
 
 
 static func _add_anim(frames: SpriteFrames, anim_name: String, textures: Array, fps: float, loop: bool) -> void:
@@ -100,9 +73,3 @@ static func _add_anim(frames: SpriteFrames, anim_name: String, textures: Array, 
 	for tex in textures:
 		if tex != null:
 			frames.add_frame(anim_name, tex)
-
-
-static func _load_tex(path: String) -> Texture2D:
-	if not ResourceLoader.exists(path):
-		return null
-	return load(path) as Texture2D

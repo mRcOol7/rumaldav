@@ -2,6 +2,16 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.4.2-unified-chatgpt-v2] - 2026-12-19
+
+### Changed
+- Created recovery Git checkpoint `pre-unified-chatgpt-v2-checkpoint` (`9c1c0cb`).
+- **Single unified character animation system:** Removed the `SPRITE: ChatGPT / Rig / Hybrid` toggle and all user-facing animation selectors from Pause menu, `HudController`, `AppController`, and `RunnerView`.
+- Removed unused `CharacterRig2D` script (`scripts/game/render/character_rig_2d.gd`) and node from `scenes/match/runner.tscn`.
+- Streamlined `CharacterAnimator` to load the **ChatGPT v2 10-clip / 96-frame pack** directly across every action.
+- Added smooth **directional hysteresis** in `RunnerView` (`enter_vert = 1.55x`, `stay_vert = 1.20x`) so diagonal running never flickers between `run` and `run_up`/`run_down`.
+- Replaced rig unit test with [tests/verify_practice.gd](tests/verify_practice.gd) verifying all 5 Practice Mode exercises.
+
 ## [0.4.1-phase3.2-interaction-and-bot] - 2026-12-19
 
 ### Added
