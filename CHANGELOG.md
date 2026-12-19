@@ -2,6 +2,19 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.4.1-phase3.2-interaction-and-bot] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-3.2-start-checkpoint`.
+- Dedicated multitouch mobile **`FAKE`** button (`scripts/game/input/fake_button.gd`) placed above-left of `GRAB` in `scenes/match/touch_controls.tscn` with `0.50 s` anti-spam cooldown (visual-only, simultaneous with joystick, never grants possession).
+- Optional **`Hybrid`** visual mode (`SPRITE: ChatGPT` → `SPRITE: Rig` → `SPRITE: Hybrid` in Pause menu) keeping both existing modes untouched.
+- Character interaction polish (`runner_view.gd`, `app_controller.gd`):
+  - Dynamic ground contact shadow scaled & faded on airborne flight frames (`frame == 3` or `7`).
+  - Subtle team-coloured overlap base rings so crossing runners stay clearly readable without physical blocking.
+  - Radiating starburst **tag impact** effect paired with `tag` reach animation override.
+- Adaptive `BotFSM` (`scripts/game/bot/bot_fsm.gd`): added `CIRCLE_RUMAL`, `DEFENSIVE_WAIT`, varied openings, cross-round observable adaptation (`notify_round_outcome`), passive-wait caps (`0.0%` timeouts vs `Always chase`), and crisp self-distance grab handling while keeping opponent observations strictly delayed.
+- 720-match scripted strategy benchmark (`tests/strategy_benchmark.gd`) and [STRATEGY_BENCHMARK_REPORT.md](STRATEGY_BENCHMARK_REPORT.md).
+
 ## [0.4.0-chatgpt-v2-pack] - 2026-12-19
 
 ### Added

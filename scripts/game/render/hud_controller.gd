@@ -415,9 +415,9 @@ func set_difficulty_label(diff: int) -> void:
 		_diff_button.text = "AI: %s" % MatchTypes.difficulty_name(diff)
 
 
-func set_sprite_mode_label(using_rig: bool) -> void:
+func set_sprite_mode_label(mode_name: String) -> void:
 	if _sprite_mode_btn != null:
-		_sprite_mode_btn.text = "SPRITE: Rig" if using_rig else "SPRITE: ChatGPT"
+		_sprite_mode_btn.text = "SPRITE: %s" % mode_name
 
 
 func _load_icon(path: String) -> Texture2D:

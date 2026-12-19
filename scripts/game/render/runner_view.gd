@@ -24,8 +24,17 @@ const CARRY_HAND_OFFSETS: Array[Vector2] = [
 	Vector2(36.0, -66.0),
 ]
 
-var use_articulated_rig: bool = false  # Default to ChatGPT AnimatedSprite2D sprites
+enum VisualMode {
+	CHATGPT = 0,
+	RIG = 1,
+	HYBRID = 2,
+}
+
+var visual_mode: int = VisualMode.CHATGPT
+var use_articulated_rig: bool = false  # Kept synced for compatibility
 var is_wet_arena: bool = false
+var _shadow_scale: float = 1.0
+var _tag_impact_timer: float = 0.0
 
 var _is_blue: bool = true
 var _side: int = MatchTypes.Side.LEFT
@@ -66,8 +75,20 @@ func set_participant(id: String) -> void:
 
 
 func set_use_articulated_rig(enabled: bool) -> void:
+	visual_mode = VisualMode.RIG if enabled else VisualMode.CHATGPT
 	use_articulated_rig = enabled
 	_configure_visuals()
+
+
+func set_visual_mode(mode: int) -> void:
+	visual_mode = mode % 3
+	use_articulated_rig = (visual_mode == VisualMode.RIG)
+	_configure_visuals()
+
+
+func trigger_tag_impact() -> void:
+	_tag_impact_timer = 0.36
+	trigger_burst(GameConfig.COLOR_TAG_ALERT)
 
 
 func _configure_visuals() -> void:
@@ -197,6 +218,26 @@ func apply_snapshot(
 
 	if _burst_timer > 0.0:
 		_burst_timer = maxf(0.0, _burst_timer - delta)
+	if _tag_impact_timer > 0.0:
+		_tag_impact_timer = maxf(0.0, _tag_impact_timer - delta)
+
+	# Synchronise contact shadow size with airborne flight frames (3 & 7)
+	if not showing_rig and sprite != null and (_current_anim == "run" or _current_anim == "carry"):
+		var is_flight: bool = (sprite.frame == 3 or sprite.frame == 7)
+		_shadow_scale = lerpf(_shadow_scale, 0.78 if is_flight else 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		if visual_mode == VisualMode.HYBRID:
+			# Hybrid mode adds subtle forward run lean & gentle plant compression without horizontal stretching
+			sprite.rotation = clampf(runner.velocity.x * 0.0045, -0.09, 0.09)
+			var plant_y: float = 0.96 if (sprite.frame == 1 or sprite.frame == 5) else 1.0
+			sprite.scale = Vector2(CHATGPT_SPRITE_SCALE.x, CHATGPT_SPRITE_SCALE.y * plant_y)
+		else:
+			sprite.rotation = 0.0
+			sprite.scale = CHATGPT_SPRITE_SCALE
+	else:
+		_shadow_scale = lerpf(_shadow_scale, 1.0, clampf(delta * 10.0, 0.0, 1.0))
+		if sprite != null:
+			sprite.rotation = 0.0
+			sprite.scale = CHATGPT_SPRITE_SCALE
 
 	var moved_delta: Vector2 = position - prev_pos
 	var alive: Array[Dictionary] = []
@@ -248,10 +289,26 @@ func _draw() -> void:
 		else:
 			draw_circle(pos, sz * 0.35, Color(0.99, 0.94, 0.82, alpha))
 
-	# Natural ground contact shadow directly beneath feet
-	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.34))
-	draw_circle(Vector2.ZERO, 28.0, Color(0.20, 0.12, 0.05, 0.36))
+	# Natural ground contact shadow directly beneath feet (synced to flight frames!)
+	var sh_alpha: float = 0.24 + 0.14 * _shadow_scale
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(_shadow_scale, 0.34 * _shadow_scale))
+	draw_circle(Vector2.ZERO, 28.0, Color(0.18, 0.11, 0.05, sh_alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Crisp team base ring so overlapping runners never visually merge (zero physical blocking)
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.38))
+	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 28, Color(body_color.r, body_color.g, body_color.b, 0.42), 2.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Tag impact starburst rays on successful contact
+	if _tag_impact_timer > 0.0:
+		var it: float = 1.0 - (_tag_impact_timer / 0.36)
+		var ray_alpha: float = (1.0 - it) * 0.95
+		for i in range(8):
+			var ang: float = (TAU / 8.0) * float(i) + 0.2
+			var p_in := Vector2(cos(ang), sin(ang)) * (18.0 + it * 18.0) + Vector2(0, -52)
+			var p_out := Vector2(cos(ang), sin(ang)) * (36.0 + it * 34.0) + Vector2(0, -52)
+			draw_line(p_in, p_out, Color(1.0, 0.92, 0.25, ray_alpha), 3.6 * (1.0 - it * 0.5))
 
 	# Ready-to-grab ring under feet
 	if _in_grab_range and _miss_cooldown_ticks == 0:

@@ -11,6 +11,7 @@ extends Node
 @onready var hud: HudController = $HUD
 @onready var virtual_joystick: ThumbJoystick = $TouchControls/Root/VirtualJoystick
 @onready var grab_button: GrabButton = $TouchControls/Root/GrabButton
+@onready var fake_button: FakeButton = $TouchControls/Root/FakeButton
 
 var match_ctrl: MatchController = MatchController.new(GameConfig.make_phase2_tuned())
 var practice_ctrl: PracticeController = PracticeController.new()
@@ -21,13 +22,15 @@ var storage: SettingsStore = SettingsStore.new()
 var _debug_visible: bool = false
 var _last_phase: int = MatchTypes.MatchPhase.READY
 var _last_carrier_side: int = MatchTypes.Side.NONE
+var _round_first_carrier_is_human: bool = false
+var _round_human_faked: bool = false
 
 
 func _ready() -> void:
 	storage.load_all()
 	runner_a_view.set_participant(MatchController.PARTICIPANT_A_ID)
 	runner_b_view.set_participant(MatchController.PARTICIPANT_B_ID)
-	human_input.bind_controls(virtual_joystick, grab_button)
+	human_input.bind_controls(virtual_joystick, grab_button, fake_button)
 
 	rumal_view.set_grab_radius(match_ctrl.tuning.grab_radius)
 	bot_input.set_grab_radius(match_ctrl.tuning.grab_radius)
@@ -103,6 +106,8 @@ func _physics_process(_delta: float) -> void:
 
 	if match_ctrl.phase == MatchTypes.MatchPhase.CONTEST or match_ctrl.phase == MatchTypes.MatchPhase.CARRY:
 		intent_a = human_input.get_intent(snap, side_a)
+		if intent_a.fake_grab_pressed:
+			_round_human_faked = true
 		intent_b = bot_input.get_intent(snap, side_b)
 	else:
 		intent_a = MatchTypes.PlayerIntent.new()
@@ -143,6 +148,7 @@ func _sync_views(delta: float) -> void:
 
 	# Detect fresh pickup for crisp visual feedback & grab animation
 	if _last_carrier_side == MatchTypes.Side.NONE and snap.carrier_side != MatchTypes.Side.NONE:
+		_round_first_carrier_is_human = (snap.carrier_side == side_a)
 		rumal_view.trigger_pickup_pop()
 		if snap.carrier_side == side_a:
 			runner_a_view.trigger_anim_override("grab", 0.20)
@@ -187,6 +193,8 @@ func _on_round_started(_round_number: int, _side_a: int) -> void:
 	runner_a_view.clear_anim_override()
 	runner_b_view.clear_anim_override()
 	_last_carrier_side = MatchTypes.Side.NONE
+	_round_first_carrier_is_human = false
+	_round_human_faked = false
 	bot_input.reset()
 	human_input.lock_held_grab_until_release()
 
@@ -200,16 +208,19 @@ func _on_phase_changed(new_phase: int) -> void:
 
 
 func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int) -> void:
+	# Share observable round summary with adaptive BotFSM (no hidden inputs!)
+	var human_escaped: bool = (result.winning_participant_id == MatchController.PARTICIPANT_A_ID and result.reason == MatchTypes.RoundReason.ESCAPE)
+	bot_input.notify_round_outcome(_round_first_carrier_is_human, human_escaped, _round_human_faked)
 	if result.reason == MatchTypes.RoundReason.TAG:
 		arena_renderer.trigger_flash(GameConfig.COLOR_TAG_ALERT, 0.24)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
 			runner_a_view.trigger_anim_override("tag", 1.8)
 			runner_b_view.trigger_anim_override("defeat", 1.8)
-			runner_a_view.trigger_burst(GameConfig.COLOR_TAG_ALERT)
+			runner_a_view.trigger_tag_impact()
 		else:
 			runner_b_view.trigger_anim_override("tag", 1.8)
 			runner_a_view.trigger_anim_override("defeat", 1.8)
-			runner_b_view.trigger_burst(GameConfig.COLOR_TAG_ALERT)
+			runner_b_view.trigger_tag_impact()
 	elif result.reason == MatchTypes.RoundReason.ESCAPE:
 		rumal_view.set_victory_wave(true)
 		var win_col: Color = GameConfig.COLOR_BLUE_TEAM if result.winning_participant_id == MatchController.PARTICIPANT_A_ID else GameConfig.COLOR_GOLD_TEAM
@@ -261,6 +272,7 @@ func _on_rematch_requested() -> void:
 	hud.hide_round_result()
 	hud.hide_match_result()
 	human_input.clear_inputs()
+	bot_input.reset_memory()
 	bot_input.reset()
 	match_ctrl.rematch()
 
@@ -314,7 +326,8 @@ func _on_arena_selected(arena_id: String) -> void:
 
 
 func _on_sprite_mode_toggled() -> void:
-	var next_rig: bool = not runner_a_view.use_articulated_rig
-	runner_a_view.set_use_articulated_rig(next_rig)
-	runner_b_view.set_use_articulated_rig(next_rig)
-	hud.set_sprite_mode_label(next_rig)
+	var next_mode: int = (runner_a_view.visual_mode + 1) % 3
+	runner_a_view.set_visual_mode(next_mode)
+	runner_b_view.set_visual_mode(next_mode)
+	var mode_names: Array[String] = ["ChatGPT", "Rig", "Hybrid"]
+	hud.set_sprite_mode_label(mode_names[next_mode])

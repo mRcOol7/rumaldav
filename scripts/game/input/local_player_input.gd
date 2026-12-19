@@ -6,21 +6,30 @@ extends InputProvider
 
 var joystick: ThumbJoystick = null
 var grab_button: GrabButton = null
+var fake_button: FakeButton = null
 
 var _pending_grab: bool = false
+var _pending_fake: bool = false
 var _grab_held_lock: bool = false
 var _keyboard_grab_prev: bool = false
 var _keyboard_fake_prev: bool = false
 
 
-func bind_controls(p_joystick: ThumbJoystick, p_grab_button: GrabButton) -> void:
+func bind_controls(p_joystick: ThumbJoystick, p_grab_button: GrabButton, p_fake_button: FakeButton = null) -> void:
 	joystick = p_joystick
 	grab_button = p_grab_button
+	fake_button = p_fake_button
 	if grab_button != null:
 		if not grab_button.grab_pressed.is_connected(_on_touch_grab_pressed):
 			grab_button.grab_pressed.connect(_on_touch_grab_pressed)
 		if not grab_button.grab_released.is_connected(_on_touch_grab_released):
 			grab_button.grab_released.connect(_on_touch_grab_released)
+	if fake_button != null and not fake_button.fake_pressed.is_connected(_on_touch_fake_pressed):
+		fake_button.fake_pressed.connect(_on_touch_fake_pressed)
+
+
+func _on_touch_fake_pressed() -> void:
+	_pending_fake = true
 
 
 func _on_touch_grab_pressed() -> void:
@@ -81,14 +90,16 @@ func get_intent(_snapshot: MatchTypes.SimulationSnapshot, _my_side: int) -> Matc
 	_pending_grab = false
 
 	var kb_fake_now: bool = Input.is_physical_key_pressed(KEY_F) or Input.is_physical_key_pressed(KEY_SHIFT)
-	var fake_fire: bool = kb_fake_now and not _keyboard_fake_prev
+	var fake_fire: bool = (kb_fake_now and not _keyboard_fake_prev) or _pending_fake
 	_keyboard_fake_prev = kb_fake_now
+	_pending_fake = false
 
 	return MatchTypes.PlayerIntent.new(final_dir, grab_fire, fake_fire)
 
 
 func clear_inputs() -> void:
 	_pending_grab = false
+	_pending_fake = false
 	_grab_held_lock = false
 	_keyboard_grab_prev = false
 	_keyboard_fake_prev = false
@@ -96,6 +107,8 @@ func clear_inputs() -> void:
 		joystick.clear()
 	if grab_button != null:
 		grab_button.clear()
+	if fake_button != null:
+		fake_button.clear()
 
 
 func reset() -> void:
