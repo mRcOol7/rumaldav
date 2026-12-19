@@ -1,17 +1,19 @@
 class_name RunnerView
 extends Node2D
 
-## Phase 3 Animated Cartoon Character View (Aarav & Kavya).
-## Uses AnimatedSprite2D + SpriteFrames supporting all 8 animation states:
-##   idle, run, grab, fake_grab, carry, tag, victory, defeat
-## Ground pivot is anchored strictly between the feet at `position` (matching physics coordinates).
-## Falls back cleanly to a subtle indicator if sprite PNGs are missing.
+## Integrates the ChatGPT 8-frame running sprite sheets via AnimatedSprite2D
+## synced to movement speed, while preserving CharacterRig2D as a live fallback toggle.
+## Uses rumal_art AtlasTextures for arena-aware footstep dust/splash VFX.
 
 @export var participant_id: String = "aarav"
+@onready var rig: CharacterRig2D = $CharacterRig
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var hand_anchor: Marker2D = $HandAnchor
 
-const SPRITE_DISPLAY_SCALE: Vector2 = Vector2(0.46, 0.46)
+const CHATGPT_SPRITE_SCALE: Vector2 = Vector2(0.42, 0.42)
+
+var use_articulated_rig: bool = false  # Default to ChatGPT AnimatedSprite2D sprites
+var is_wet_arena: bool = false
 
 var _is_blue: bool = true
 var _side: int = MatchTypes.Side.LEFT
@@ -22,45 +24,55 @@ var _miss_cooldown_ticks: int = 0
 var _fake_grab_ticks: int = 0
 var _tag_eligible: bool = false
 var _facing_dir: float = 1.0
-var _bob_phase: float = 0.0
-var _burst_timer: float = 0.0
-var _burst_color: Color = Color.WHITE
 var _override_anim: String = ""
 var _override_timer: float = 0.0
-var _has_sprites: bool = false
 var _current_anim: String = "idle"
+var _burst_timer: float = 0.0
+var _burst_color: Color = Color.WHITE
 var _dust_spawn_timer: float = 0.0
 var _dust_puffs: Array[Dictionary] = []
+
+var _tex_dust: Texture2D = null
+var _tex_splash: Texture2D = null
 
 
 func _ready() -> void:
 	_is_blue = (participant_id == MatchController.PARTICIPANT_A_ID)
-	_setup_sprite_frames()
+	if ResourceLoader.exists("res://rumal_art/effects/dust.tres"):
+		_tex_dust = load("res://rumal_art/effects/dust.tres") as Texture2D
+	if ResourceLoader.exists("res://rumal_art/effects/splash.tres"):
+		_tex_splash = load("res://rumal_art/effects/splash.tres") as Texture2D
+	_configure_visuals()
 	queue_redraw()
 
 
 func set_participant(id: String) -> void:
 	participant_id = id
 	_is_blue = (participant_id == MatchController.PARTICIPANT_A_ID)
-	_setup_sprite_frames()
+	_configure_visuals()
 	queue_redraw()
 
 
-func _setup_sprite_frames() -> void:
-	if sprite == null:
-		return
+func set_use_articulated_rig(enabled: bool) -> void:
+	use_articulated_rig = enabled
+	_configure_visuals()
+
+
+func _configure_visuals() -> void:
 	var char_key: String = "aarav" if _is_blue else "kavya"
-	_has_sprites = CharacterAnimator.has_all_core_assets(char_key)
-	if _has_sprites:
-		sprite.sprite_frames = CharacterAnimator.build_sprite_frames(char_key)
-		sprite.scale = SPRITE_DISPLAY_SCALE
-		sprite.centered = true
-		# Offset up so bottom-center of 256x256 canvas sits directly on ground pivot (0, 0)
-		sprite.offset = Vector2(0, -118)
-		sprite.visible = true
-		_play_anim("idle")
-	else:
-		sprite.visible = false
+	var has_sprites: bool = CharacterAnimator.has_all_core_assets(char_key)
+	var show_rig: bool = use_articulated_rig or not has_sprites
+
+	if rig != null:
+		rig.is_blue = _is_blue
+		rig.visible = show_rig
+	if sprite != null:
+		if has_sprites:
+			sprite.sprite_frames = CharacterAnimator.build_sprite_frames(char_key)
+			sprite.scale = CHATGPT_SPRITE_SCALE
+			sprite.centered = true
+			sprite.offset = Vector2(0, -142)
+		sprite.visible = not show_rig
 
 
 func trigger_burst(color: Color) -> void:
@@ -71,7 +83,7 @@ func trigger_burst(color: Color) -> void:
 func trigger_anim_override(anim_name: String, duration: float) -> void:
 	_override_anim = anim_name
 	_override_timer = duration
-	_play_anim(anim_name)
+	_current_anim = anim_name
 
 
 func clear_anim_override() -> void:
@@ -81,13 +93,6 @@ func clear_anim_override() -> void:
 
 func get_current_anim_name() -> String:
 	return _current_anim
-
-
-func _play_anim(anim_name: String) -> void:
-	_current_anim = anim_name
-	if sprite != null and _has_sprites and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(anim_name):
-		if sprite.animation != anim_name:
-			sprite.play(anim_name)
 
 
 func apply_snapshot(
@@ -109,50 +114,64 @@ func apply_snapshot(
 	_fake_grab_ticks = runner.fake_grab_ticks
 	_tag_eligible = tag_eligible
 
-	if absf(runner.velocity.x) > 1.0:
+	var default_facing: float = 1.0 if _side == MatchTypes.Side.LEFT else -1.0
+	if absf(runner.velocity.x) > 0.8:
 		_facing_dir = 1.0 if runner.velocity.x > 0.0 else -1.0
 	else:
-		_facing_dir = 1.0 if _side == MatchTypes.Side.LEFT else -1.0
+		_facing_dir = default_facing
 
 	var speed: float = runner.velocity.length()
-	if speed > 2.5:
-		_bob_phase += delta * 15.0
+	if speed > 2.0:
 		_dust_spawn_timer -= delta
+		var cadence: float = clampf(0.14 - (speed / 22.0) * 0.06, 0.07, 0.14)
 		if _dust_spawn_timer <= 0.0:
-			_dust_spawn_timer = 0.085
+			_dust_spawn_timer = cadence
 			_spawn_dust_puff(runner.velocity)
-	else:
-		_bob_phase = 0.0
 
 	if _override_timer > 0.0:
 		_override_timer = maxf(0.0, _override_timer - delta)
 		if _override_timer <= 0.0:
 			_override_anim = ""
 
-	# Select character animation state (all 8 states wired)
 	if not _override_anim.is_empty():
-		_play_anim(_override_anim)
+		_current_anim = _override_anim
 	elif _fake_grab_ticks > 0:
-		_play_anim("fake_grab")
+		_current_anim = "fake_grab"
 	elif _is_carrier:
-		_play_anim("carry")
-	elif speed > 2.5:
-		_play_anim("run")
+		_current_anim = "carry"
+	elif speed > 1.5:
+		_current_anim = "run"
 	else:
-		_play_anim("idle")
+		_current_anim = "idle"
 
-	if sprite != null and _has_sprites:
+	var showing_rig: bool = (rig != null and rig.visible)
+	if showing_rig:
+		rig.update_pose(runner.velocity, _current_anim, _is_carrier, default_facing, delta)
+		if hand_anchor != null:
+			hand_anchor.position = rig.get_hand_anchor_local()
+	elif sprite != null:
 		sprite.flip_h = (_facing_dir < 0.0)
-		# Subtle lively squash/stretch & forward run lean (zero foot sliding!)
-		var lean: float = clampf(runner.velocity.x * 0.0055, -0.10, 0.10)
-		var bounce: float = absf(sin(_bob_phase)) * 0.045 if speed > 2.5 else sin(Time.get_ticks_msec() * 0.004) * 0.015
-		sprite.rotation = lean
-		sprite.scale = Vector2(SPRITE_DISPLAY_SCALE.x * (1.0 - bounce * 0.35), SPRITE_DISPLAY_SCALE.y * (1.0 + bounce))
+		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(_current_anim):
+			if sprite.animation != _current_anim:
+				sprite.play(_current_anim)
+			# Synchronise animation speed directly with actual ground movement speed
+			if _current_anim == "run" or _current_anim == "carry":
+				sprite.speed_scale = clampf(speed / GameConfig.FREE_SPEED, 0.25, 1.35)
+			else:
+				sprite.speed_scale = 1.0
+		if hand_anchor != null:
+			# Aligned to the raised front hand of the ChatGPT running sprites
+			var reach_x: float = 34.0
+			var hand_y: float = -56.0
+			if _current_anim == "carry":
+				hand_y = -60.0 + sin(float(sprite.frame) * 0.8) * 3.0
+			elif _fake_grab_ticks > 0:
+				reach_x = 46.0
+			hand_anchor.position = Vector2(_facing_dir * reach_x, hand_y)
 
 	if _burst_timer > 0.0:
 		_burst_timer = maxf(0.0, _burst_timer - delta)
 
-	# Update dust puffs in local space
 	var moved_delta: Vector2 = position - prev_pos
 	var alive: Array[Dictionary] = []
 	for p in _dust_puffs:
@@ -162,17 +181,6 @@ func apply_snapshot(
 			alive.append(p)
 	_dust_puffs = alive
 
-	# Dynamic hand anchor synced to facing direction & carry stride
-	if hand_anchor != null:
-		var reach: float = 28.0
-		var hy: float = -46.0
-		if _fake_grab_ticks > 0:
-			reach += sin((float(_fake_grab_ticks) / float(GameConfig.FAKE_GRAB_ANIM_TICKS)) * PI) * 14.0
-		elif _is_carrier:
-			reach = 26.0
-			hy = -48.0 + sin(_bob_phase) * 3.0
-		hand_anchor.position = Vector2(_facing_dir * reach, hy)
-
 	queue_redraw()
 
 
@@ -181,83 +189,82 @@ func _spawn_dust_puff(vel: Vector2) -> void:
 		_dust_puffs.pop_front()
 	var back_dir: Vector2 = -vel.normalized() if vel.length_squared() > 0.1 else Vector2(-_facing_dir, 0.0)
 	_dust_puffs.append({
-		"pos": Vector2(back_dir.x * 16.0 + randf_range(-4.0, 4.0), -2.0 + randf_range(-3.0, 3.0)),
-		"vel": back_dir * randf_range(18.0, 36.0) + Vector2(0.0, randf_range(-10.0, 4.0)),
+		"pos": Vector2(back_dir.x * 18.0 + randf_range(-5.0, 5.0), -2.0 + randf_range(-3.0, 3.0)),
+		"vel": back_dir * randf_range(20.0, 42.0) + Vector2(0.0, randf_range(-10.0, 4.0)),
 		"age": 0.0,
 		"life": randf_range(0.28, 0.44),
-		"size": randf_range(5.5, 9.5),
+		"size": randf_range(16.0, 26.0),
 	})
 
 
 func get_hand_global_position() -> Vector2:
 	if hand_anchor != null:
 		return hand_anchor.global_position
-	return global_position + Vector2(_facing_dir * 26.0, -48.0)
+	return global_position + Vector2(_facing_dir * 34.0, -56.0)
 
 
 func _draw() -> void:
 	var body_color: Color = GameConfig.COLOR_BLUE_TEAM if _is_blue else GameConfig.COLOR_GOLD_TEAM
+	var fx_tex: Texture2D = _tex_splash if is_wet_arena and _tex_splash != null else _tex_dust
 
-	# Running dust puffs behind feet
+	# Arena-aware dust/splash AtlasTexture VFX behind feet
 	for p in _dust_puffs:
 		var t: float = float(p["age"]) / float(p["life"])
-		var alpha: float = (1.0 - t) * 0.58
-		var sz: float = float(p["size"]) * (0.7 + t * 1.15)
-		draw_circle(p["pos"] as Vector2, sz, Color(0.99, 0.94, 0.82, alpha))
+		var alpha: float = (1.0 - t) * 0.72
+		var sz: float = float(p["size"]) * (0.7 + t * 0.9)
+		var pos: Vector2 = p["pos"] as Vector2
+		if fx_tex != null:
+			draw_texture_rect(fx_tex, Rect2(pos - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), false, Color(1, 1, 1, alpha))
+		else:
+			draw_circle(pos, sz * 0.35, Color(0.99, 0.94, 0.82, alpha))
 
-	# Ground contact shadow directly beneath feet (pivot 0, 0)
-	draw_set_transform(Vector2(0, 2), 0.0, Vector2(1.0, 0.36))
-	draw_circle(Vector2.ZERO, 24.0, Color(0.22, 0.14, 0.06, 0.34))
+	# Natural ground contact shadow directly beneath feet
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.34))
+	draw_circle(Vector2.ZERO, 28.0, Color(0.20, 0.12, 0.05, 0.36))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# Ready-to-grab ring under feet
 	if _in_grab_range and _miss_cooldown_ticks == 0:
-		draw_set_transform(Vector2(0, 2), 0.0, Vector2(1.0, 0.42))
-		draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 36, GameConfig.COLOR_GRAB_READY, 4.0)
+		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.40))
+		draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 36, GameConfig.COLOR_GRAB_READY, 4.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Carrier team ring under feet (gold during grace, red when taggable)
+	# Carrier ring under feet
 	if _is_carrier:
 		var ring_col: Color = GameConfig.COLOR_TAG_ALERT if _tag_eligible else Color(1.0, 0.92, 0.28, 0.95)
-		draw_set_transform(Vector2(0, 2), 0.0, Vector2(1.0, 0.42))
-		draw_arc(Vector2.ZERO, 32.0, 0.0, TAU, 36, ring_col, 5.0)
+		draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.40))
+		draw_arc(Vector2.ZERO, 36.0, 0.0, TAU, 36, ring_col, 5.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Visual fake-grab ring
-	if _fake_grab_ticks > 0:
+	# Visual fake-grab ring at hand reach
+	if _fake_grab_ticks > 0 and hand_anchor != null:
 		var ft: float = float(_fake_grab_ticks) / float(GameConfig.FAKE_GRAB_ANIM_TICKS)
-		var reach_offset := Vector2(_facing_dir * (26.0 + sin(ft * PI) * 14.0), -36.0)
-		draw_arc(reach_offset, 10.0 + (1.0 - ft) * 6.0, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, ft * 0.85), 3.0)
+		draw_arc(hand_anchor.position, 11.0 + (1.0 - ft) * 7.0, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, ft * 0.85), 3.0)
 
 	# Miss cooldown arc
 	if _miss_cooldown_ticks > 0:
 		var ratio: float = float(_miss_cooldown_ticks) / float(GameConfig.MISS_COOLDOWN_TICKS)
-		draw_arc(Vector2(0, -108), 12.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 24, Color(0.95, 0.95, 0.95, 0.92), 3.5)
+		draw_arc(Vector2(0, -118), 11.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 24, Color(0.96, 0.96, 0.98, 0.92), 3.5)
 
 	# Pickup / tag burst ring
 	if _burst_timer > 0.0:
 		var bt: float = 1.0 - (_burst_timer / 0.42)
-		draw_arc(Vector2(0, -48), 22.0 + bt * 44.0, 0.0, TAU, 36, Color(_burst_color.r, _burst_color.g, _burst_color.b, (1.0 - bt) * 0.95), 5.0 * (1.0 - bt))
+		draw_arc(Vector2(0, -56), 26.0 + bt * 48.0, 0.0, TAU, 36, Color(_burst_color.r, _burst_color.g, _burst_color.b, (1.0 - bt) * 0.95), 5.0 * (1.0 - bt))
 
-	# Fallback placeholder circle if sprites aren't imported yet
-	if not _has_sprites:
-		draw_circle(Vector2(0, -24), 20.0, body_color)
-		draw_arc(Vector2(0, -24), 20.0, 0.0, TAU, 28, Color.WHITE, 2.5)
-
-	# Bold home-direction arrow floating cleanly above carrier's head
+	# Home-direction arrow above carrier
 	if _is_carrier:
 		var home_dir: float = -1.0 if _side == MatchTypes.Side.LEFT else 1.0
-		var ay: float = -114.0 + sin(_bob_phase * 1.6) * 2.5
+		var ay: float = -126.0
 		var arrow_pts := PackedVector2Array([
 			Vector2(home_dir * 20.0, ay),
-			Vector2(-home_dir * 10.0, ay - 11.0),
+			Vector2(-home_dir * 10.0, ay - 10.0),
 			Vector2(-home_dir * 4.0, ay),
-			Vector2(-home_dir * 10.0, ay + 11.0),
+			Vector2(-home_dir * 10.0, ay + 10.0),
 		])
 		draw_colored_polygon(arrow_pts, body_color)
-		draw_polyline(PackedVector2Array([arrow_pts[0], arrow_pts[1], arrow_pts[2], arrow_pts[3], arrow_pts[0]]), Color.WHITE, 2.5)
+		draw_polyline(PackedVector2Array([arrow_pts[0], arrow_pts[1], arrow_pts[2], arrow_pts[3], arrow_pts[0]]), Color.WHITE, 2.4)
 	elif _is_pursuer_target:
-		var py: float = -112.0
+		var py: float = -124.0
 		var diamond := PackedVector2Array([
 			Vector2(0, py - 8),
 			Vector2(8, py),

@@ -19,6 +19,8 @@ Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 | T12 | Offline launch with sound disabled remains understandable | **Not yet verified** | Pending manual device check (game is already offline-only with no audio yet). |
 | T13 | Stability over 20+ matches and repeated pauses | **Partially verified** | 100-match headless bot soak passed (`303` escapes, `88` tags, `0` timeouts). Interactive UI soak pending. |
 | T14 | Corrupted save / recovery fallback | **Not yet verified** | Atomic write + `.bak` fallback written in `SettingsStore`; fault-injection test pending. |
+| `rumal_art` | All 6 arenas, 27 AtlasTextures & 16 sliced ChatGPT running frames load cleanly | **Verified (Pass)** | `tests/verify_rumal_art.gd` (`PASSED: 37 \| FAILED: 0`) |
+| Phase 3.1 | 8 unique run phases, opposite arm/leg, L/R/U/D/Diag, speed sync, hand anchor, `+30%` scale, 5 Practice Mode exercises | **Verified (Pass)** | `tests/verify_phase31.gd` (`PASSED: 7 \| FAILED: 0`) |
 | Phase 3 | All 5 environment/prop textures & all 16 character animation states load cleanly | **Verified (Pass)** | `tests/verify_assets.gd` (`PASSED: 23 \| FAILED: 0`) |
 | RD-05 | Replay JSON round-trip yields identical winner, reason & tick | **Verified (Pass)** | `tests/test_runner.gd::_test_rd05_replay_json_roundtrip` |
 | Extra | Smooth accel & clean stop (zero drift on release) | **Verified (Pass)** | `tests/test_runner.gd::_test_smooth_movement_and_clean_stop` |

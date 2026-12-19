@@ -12,6 +12,11 @@ signal restart_round_requested()
 signal rematch_requested()
 signal difficulty_selected(diff: int)
 signal debug_toggled()
+signal practice_mode_requested(exercise: int)
+signal practice_retry_requested()
+signal practice_exit_requested()
+signal arena_selected(arena_id: String)
+signal sprite_mode_toggled()
 
 var _you_score_label: Label
 var _cpu_score_label: Label
@@ -24,6 +29,12 @@ var _debug_label: Label
 var _banner_panel: PanelContainer
 var _banner_title: Label
 var _banner_detail: Label
+
+var _practice_bar: PanelContainer
+var _practice_label: Label
+var _practice_next_btn: Button
+var _arena_overlay: Control
+var _sprite_mode_btn: Button
 
 var _pause_overlay: Control
 var _result_overlay: Control
@@ -247,7 +258,85 @@ func _build_ui() -> void:
 	var dbg_toggle_btn := _make_button("TOGGLE DEBUG (F3)")
 	dbg_toggle_btn.pressed.connect(func(): debug_toggled.emit())
 	pause_vbox.add_child(dbg_toggle_btn)
+	var practice_btn := _make_button("PRACTICE MODE")
+	practice_btn.icon = _load_icon("res://rumal_art/ui/tutorial.tres")
+	practice_btn.expand_icon = true
+	practice_btn.pressed.connect(func(): practice_mode_requested.emit(0))
+	pause_vbox.add_child(practice_btn)
+	var arena_btn := _make_button("SELECT ARENA")
+	arena_btn.icon = _load_icon("res://rumal_art/ui/teams.tres")
+	arena_btn.expand_icon = true
+	arena_btn.pressed.connect(func(): _arena_overlay.visible = true)
+	pause_vbox.add_child(arena_btn)
+	_sprite_mode_btn = _make_button("SPRITE: ChatGPT")
+	_sprite_mode_btn.pressed.connect(func(): sprite_mode_toggled.emit())
+	pause_vbox.add_child(_sprite_mode_btn)
 	root.add_child(_pause_overlay)
+
+	# --- Arena Selection Overlay (All 6 rumal_art arenas) ---
+	_arena_overlay = _build_modal_overlay("SELECT ARENA")
+	var arena_vbox: VBoxContainer = _arena_overlay.get_node("Center/Panel/VBox")
+	var arena_grid := GridContainer.new()
+	arena_grid.columns = 2
+	arena_grid.add_theme_constant_override("h_separation", 10)
+	arena_grid.add_theme_constant_override("v_separation", 10)
+	arena_vbox.add_child(arena_grid)
+	for aid in ArenaRenderer.ARENA_IDS:
+		var abtn := _make_button(str(ArenaRenderer.ARENA_LABELS.get(aid, aid)))
+		abtn.custom_minimum_size = Vector2(200, 44)
+		var captured_id: String = aid
+		abtn.pressed.connect(func():
+			arena_selected.emit(captured_id)
+			_arena_overlay.visible = false
+		)
+		arena_grid.add_child(abtn)
+	var arena_close := _make_button("CLOSE")
+	arena_close.pressed.connect(func(): _arena_overlay.visible = false)
+	arena_vbox.add_child(arena_close)
+	root.add_child(_arena_overlay)
+
+	# --- Practice Mode Compact Bar (hidden during normal matches) ---
+	_practice_bar = PanelContainer.new()
+	var pbar_style := StyleBoxFlat.new()
+	pbar_style.bg_color = Color(0.06, 0.14, 0.32, 0.94)
+	pbar_style.border_color = Color(0.32, 0.92, 0.56, 0.95)
+	pbar_style.set_border_width_all(3)
+	pbar_style.set_corner_radius_all(12)
+	pbar_style.content_margin_left = 14
+	pbar_style.content_margin_right = 14
+	pbar_style.content_margin_top = 8
+	pbar_style.content_margin_bottom = 8
+	_practice_bar.add_theme_stylebox_override("panel", pbar_style)
+	_practice_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_practice_bar.offset_left = -360
+	_practice_bar.offset_top = 12
+	_practice_bar.offset_right = 360
+	_practice_bar.offset_bottom = 68
+	_practice_bar.visible = false
+	root.add_child(_practice_bar)
+
+	var pbar_row := HBoxContainer.new()
+	pbar_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pbar_row.add_theme_constant_override("separation", 10)
+	_practice_bar.add_child(pbar_row)
+	_practice_label = _make_label("PRACTICE", 15, Color.WHITE)
+	_practice_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pbar_row.add_child(_practice_label)
+	var p_retry := Button.new()
+	p_retry.text = "RETRY (R)"
+	p_retry.focus_mode = Control.FOCUS_NONE
+	p_retry.pressed.connect(func(): practice_retry_requested.emit())
+	pbar_row.add_child(p_retry)
+	_practice_next_btn = Button.new()
+	_practice_next_btn.text = "NEXT"
+	_practice_next_btn.focus_mode = Control.FOCUS_NONE
+	_practice_next_btn.pressed.connect(func(): practice_mode_requested.emit(-1))
+	pbar_row.add_child(_practice_next_btn)
+	var p_exit := Button.new()
+	p_exit.text = "EXIT"
+	p_exit.focus_mode = Control.FOCUS_NONE
+	p_exit.pressed.connect(func(): practice_exit_requested.emit())
+	pbar_row.add_child(p_exit)
 
 	# --- Match Result Overlay ---
 	_result_overlay = _build_modal_overlay("MATCH COMPLETE")
@@ -324,6 +413,17 @@ func set_difficulty_label(diff: int) -> void:
 	_current_difficulty = diff
 	if _diff_button != null:
 		_diff_button.text = "AI: %s" % MatchTypes.difficulty_name(diff)
+
+
+func set_sprite_mode_label(using_rig: bool) -> void:
+	if _sprite_mode_btn != null:
+		_sprite_mode_btn.text = "SPRITE: Rig" if using_rig else "SPRITE: ChatGPT"
+
+
+func _load_icon(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 func _on_diff_button_pressed() -> void:
@@ -445,3 +545,15 @@ func show_match_result(summary: MatchTypes.MatchSummary) -> void:
 
 func hide_match_result() -> void:
 	_result_overlay.visible = false
+
+
+func update_practice_bar(active: bool, title_text: String, completed: bool) -> void:
+	if _practice_bar != null:
+		_practice_bar.visible = active
+	if _practice_label != null and active:
+		_practice_label.text = ("DONE!  " + title_text) if completed else title_text
+		_practice_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if completed else Color.WHITE)
+	if _countdown_label != null and active:
+		_countdown_label.text = ""
+	if _pause_overlay != null and active:
+		_pause_overlay.visible = false

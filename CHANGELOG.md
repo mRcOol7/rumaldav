@@ -2,6 +2,37 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.3.2-rumal-art-and-chatgpt-sprites] - 2026-12-19
+
+### Added
+- Sliced & baseline-aligned ChatGPT running sprite sheets (`references/sprites/aarav_run.png`, `kavya_run.png`) via [tools/slice_chatgpt_sprites.gd](tools/slice_chatgpt_sprites.gd) using exact `ANTIGRAVITY.md` grid boundaries (`x=[0,444,887,1331,1774], y=[0,444,887]`), producing 16 crisp `320×320` transparent frames in `assets/art/characters/{aarav,kavya}/chatgpt_run/`.
+- Standalone animation preview scene (`scenes/debug/sprite_preview.tscn` + `scripts/debug/sprite_preview.gd`) supporting `11 fps` and `0.25×` slow-motion (`Space`) + horizontal flip (`F`) over a shared ground baseline.
+- Integrated full **`rumal_art/`** library (no Gemini API calls):
+  - **6 Arenas** loaded one at a time (`school` default, `village`, `society`, `beach`, `monsoon`, `stadium`) with dynamic live `GameConfig` chalk/home markings and atmospheric effects (drifting `leaf.tres`, monsoon rain streaks, stadium glow).
+  - **Arena Selection Screen** inside Pause menu (`SELECT ARENA`).
+  - **AtlasTexture props** placed strictly along the perimeter (`bench`, `bag_blue`, `bag_purple`, `bottle`, `bell`, `flowers`, `shrub`).
+  - **AtlasTexture handkerchiefs** shown strictly one at a time (`rumal_ground.tres`, `rumal_held.tres`, `rumal_wave.tres`) + `sparkle.tres`.
+  - **Arena-aware VFX** (`dust.tres` on dry ground, `splash.tres` on `monsoon` wet ground).
+  - **UI icons** from `res://rumal_art/ui/*.tres` on Pause menu buttons.
+- Live `SPRITE: ChatGPT` ↔ `SPRITE: Rig` toggle in Pause menu preserving `CharacterRig2D`.
+- `tests/verify_rumal_art.gd` verifying **37/37** textures, AtlasTextures, and sliced ChatGPT frames.
+- [CHATGPT_MISSING_ASSETS.md](CHATGPT_MISSING_ASSETS.md) documenting repeated-stride fixes, Kavya wristband note, and remaining character sheets.
+
+## [0.3.1-phase3.1-animation] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-3-checkpoint` (`05bbc12`) before Phase 3.1 changes.
+- `CharacterRig2D` (`scripts/game/render/character_rig_2d.gd`) — articulated hierarchical 2D bone rig for **Aarav** & **Kavya** replacing the sliding 2-frame sprites:
+  - True 8-phase running cycle with zero duplicate consecutive poses.
+  - Opposite arm & leg coordination with bent knees/elbows and zero horizontal stretching.
+  - Speed-synced stride phase and instant clean transition to `idle` when stationary.
+  - Directional poses for Left, Right, Up (`back`), Down (`front`), and Diagonal movement.
+  - `+30%` visual scale (`RIG_SCALE = 1.30`) with physics/collisions completely unchanged.
+  - Exact per-frame `HandAnchor` exported directly from the animated front-hand bone (mirrored cleanly, clear of torso).
+- 5-exercise **Practice Mode** (`scripts/game/core/practice_controller.gd`): `MOVE`, `GRAB`, `RETURN HOME`, `CATCH`, `FAKE GRAB` with instant `RETRY (R)`, `NEXT`, and `EXIT`. Accessible from Pause menu (`PRACTICE MODE`).
+- Playground visual refinements (`arena_renderer.gd`): taller visible school facade, gentle breeze-swaying neem tree & dappled leaf shadows, sunlit court gradient, double-stroke textured chalk lines, grounded bench/bag shadows, and lowered `ArenaRoot` (`y=146`) to keep larger characters clear of the scoreboard.
+- `tests/verify_phase31.gd` verifying **7/7** rig, directional pose, scale, and Practice Mode checks.
+
 ## [0.3.0-phase3-visuals] - 2026-12-19
 
 ### Added

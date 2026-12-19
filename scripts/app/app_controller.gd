@@ -13,6 +13,7 @@ extends Node
 @onready var grab_button: GrabButton = $TouchControls/Root/GrabButton
 
 var match_ctrl: MatchController = MatchController.new(GameConfig.make_phase2_tuned())
+var practice_ctrl: PracticeController = PracticeController.new()
 var human_input: LocalPlayerInput = LocalPlayerInput.new()
 var bot_input: BotFSM = BotFSM.new(MatchTypes.BotDifficulty.MEDIUM)
 var storage: SettingsStore = SettingsStore.new()
@@ -44,6 +45,11 @@ func _ready() -> void:
 	hud.rematch_requested.connect(_on_rematch_requested)
 	hud.difficulty_selected.connect(_on_difficulty_selected)
 	hud.debug_toggled.connect(_on_debug_toggled)
+	hud.practice_mode_requested.connect(_on_practice_mode_requested)
+	hud.practice_retry_requested.connect(_on_practice_retry_requested)
+	hud.practice_exit_requested.connect(_on_practice_exit_requested)
+	hud.arena_selected.connect(_on_arena_selected)
+	hud.sprite_mode_toggled.connect(_on_sprite_mode_toggled)
 
 	# Apply saved difficulty if available
 	var saved_diff: String = str(storage.settings.get("difficulty", "Medium"))
@@ -66,6 +72,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F3:
 		_on_debug_toggled()
 		get_viewport().set_input_as_handled()
+	elif practice_ctrl.active and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
+		_on_practice_retry_requested()
+		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
@@ -76,6 +85,12 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if practice_ctrl.active:
+		var psnap: MatchTypes.SimulationSnapshot = practice_ctrl.simulation.get_snapshot()
+		var p_intent: MatchTypes.PlayerIntent = human_input.get_intent(psnap, MatchTypes.Side.LEFT)
+		practice_ctrl.step(p_intent)
+		return
+
 	if match_ctrl.is_paused:
 		return
 
@@ -101,6 +116,27 @@ func _process(delta: float) -> void:
 
 
 func _sync_views(delta: float) -> void:
+	if practice_ctrl.active:
+		var psnap: MatchTypes.SimulationSnapshot = practice_ctrl.simulation.get_snapshot()
+		arena_renderer.set_side_a(MatchTypes.Side.LEFT)
+		arena_renderer.set_practice_target(practice_ctrl.target_world)
+		arena_renderer.update_snapshot(psnap, delta)
+		var pa: MatchTypes.RunnerSnapshot = psnap.get_runner(MatchTypes.Side.LEFT)
+		var pb: MatchTypes.RunnerSnapshot = psnap.get_runner(MatchTypes.Side.RIGHT)
+		runner_a_view.apply_snapshot(pa, psnap.carrier_side, psnap.tag_eligible, delta)
+		runner_b_view.apply_snapshot(pb, psnap.carrier_side, psnap.tag_eligible, delta)
+		var p_hand: Vector2 = Vector2.ZERO
+		if psnap.carrier_side == MatchTypes.Side.LEFT:
+			p_hand = runner_a_view.get_hand_global_position()
+		elif psnap.carrier_side == MatchTypes.Side.RIGHT:
+			p_hand = runner_b_view.get_hand_global_position()
+		rumal_view.apply_snapshot(psnap, p_hand, delta)
+		hud.update_practice_bar(true, practice_ctrl.get_exercise_title(), practice_ctrl.completed)
+		return
+
+	arena_renderer.set_practice_target(Vector2(-1, -1))
+	hud.update_practice_bar(false, "", false)
+
 	var snap: MatchTypes.SimulationSnapshot = match_ctrl.simulation.get_snapshot()
 	var side_a: int = match_ctrl.get_side_for_participant(MatchController.PARTICIPANT_A_ID)
 	var side_b: int = MatchTypes.opposite_side(side_a)
@@ -147,6 +183,7 @@ func _sync_views(delta: float) -> void:
 func _on_round_started(_round_number: int, _side_a: int) -> void:
 	hud.hide_round_result()
 	hud.hide_match_result()
+	rumal_view.set_victory_wave(false)
 	runner_a_view.clear_anim_override()
 	runner_b_view.clear_anim_override()
 	_last_carrier_side = MatchTypes.Side.NONE
@@ -174,6 +211,7 @@ func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int)
 			runner_a_view.trigger_anim_override("defeat", 1.8)
 			runner_b_view.trigger_burst(GameConfig.COLOR_TAG_ALERT)
 	elif result.reason == MatchTypes.RoundReason.ESCAPE:
+		rumal_view.set_victory_wave(true)
 		var win_col: Color = GameConfig.COLOR_BLUE_TEAM if result.winning_participant_id == MatchController.PARTICIPANT_A_ID else GameConfig.COLOR_GOLD_TEAM
 		arena_renderer.trigger_flash(win_col, 0.22)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
@@ -237,3 +275,46 @@ func _on_difficulty_selected(diff: int) -> void:
 func _on_debug_toggled() -> void:
 	_debug_visible = not _debug_visible
 	arena_renderer.set_debug_visible(_debug_visible)
+
+
+func _on_practice_mode_requested(exercise: int) -> void:
+	match_ctrl.set_paused(false)
+	hud.hide_round_result()
+	hud.hide_match_result()
+	runner_a_view.clear_anim_override()
+	runner_b_view.clear_anim_override()
+	human_input.clear_inputs()
+	var next_ex: int = ((practice_ctrl.exercise + 1) % 5) if exercise < 0 else exercise
+	practice_ctrl.start_exercise(next_ex)
+	hud.show_toast("PRACTICE MODE", 0.9)
+
+
+func _on_practice_retry_requested() -> void:
+	if practice_ctrl.active:
+		runner_a_view.clear_anim_override()
+		runner_b_view.clear_anim_override()
+		human_input.clear_inputs()
+		practice_ctrl.restart_exercise()
+
+
+func _on_practice_exit_requested() -> void:
+	practice_ctrl.stop()
+	arena_renderer.set_practice_target(Vector2(-1, -1))
+	hud.update_practice_bar(false, "", false)
+	human_input.clear_inputs()
+	match_ctrl.rematch()
+
+
+func _on_arena_selected(arena_id: String) -> void:
+	arena_renderer.load_arena(arena_id)
+	var is_wet: bool = (arena_id == "monsoon")
+	runner_a_view.is_wet_arena = is_wet
+	runner_b_view.is_wet_arena = is_wet
+	hud.show_toast("ARENA: %s" % str(ArenaRenderer.ARENA_LABELS.get(arena_id, arena_id)), 1.2)
+
+
+func _on_sprite_mode_toggled() -> void:
+	var next_rig: bool = not runner_a_view.use_articulated_rig
+	runner_a_view.set_use_articulated_rig(next_rig)
+	runner_b_view.set_use_articulated_rig(next_rig)
+	hud.set_sprite_mode_label(next_rig)

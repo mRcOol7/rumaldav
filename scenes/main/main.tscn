@@ -11,7 +11,7 @@
 script = ExtResource("1_app")
 
 [node name="ArenaRoot" type="Node2D" parent="."]
-position = Vector2(140, 124)
+position = Vector2(140, 146)
 y_sort_enabled = true
 
 [node name="ArenaRenderer" type="Node2D" parent="ArenaRoot"]

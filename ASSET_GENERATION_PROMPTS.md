@@ -42,6 +42,12 @@ This document records the prompts, dimensions, background keys, and pivot rules 
 | `victory` | 1 (`victory.png`) | 8 frames | Jump cheer loop raising arms/fist |
 | `defeat` | 1 (`defeat.png`) | 6 frames | Playful hands-on-hips/knees catch-breath slump |
 
+## 4. Quota Status & Phase 3.1 Note (19 Dec 2026)
+
+- **Nano Banana (`image-generator`) quota status:** Previously returned `HTTP 429 RESOURCE_EXHAUSTED` (reset window ~`4h58m` from `04:13 UTC`, i.e., ~`09:11 UTC` / `14:41 IST`). No further requests were submitted to avoid spam.
+- **Active Phase 3.1 runtime solution:** `scripts/game/render/character_rig_2d.gd` drives an articulated 8-phase running cycle (`Left contact → Left absorb → Right pass → Flight → Right contact → Right absorb → Left pass → Flight`) with opposite arm/leg coordination, true directional views (`side`, `front`, `back`), `+30%` visual scale, and live hand-bone rumal attachment.
+- **Future swap-in:** Once quota resets, author the 8 distinct hand-painted running frames per character matching the phases above and flip `RunnerView.use_articulated_rig = false` to compare side-by-side.
+
 ## 3. Re-Running the Asset Processor
 
 After placing any new raw `.jpg` or `.png` sheets in `assets/art/`, run:

@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>Rumal Daav | Animation review</title>
+<style>body{background:#121e32;color:white;text-align:center;font:18px system-ui}button,select{padding:10px;margin:4px;border:none;border-radius:6px;font:inherit}canvas{max-width:95%;background:#e0c49c;border-radius:14px}h1{margin-bottom:5px}</style>
+<h1>Rumal Daav</h1><p>Aarav & Kavya · Sprite review</p>
+<select id="clips"></select><button id="toggle">Pause</button><button id="step">Step</button><button id="flip">Mirror</button><button id="slow">¼ speed</button><p></p>
+<canvas width="944" height="460"></canvas><p id="label"></p>
+<script>
+const sel=document.querySelector('select'),ctx=document.querySelector('canvas').getContext('2d');
+for(let s of 'run carry idle grab fake_grab tag victory defeat run_up run_down'.split(' '))sel.add(new Option(s,s))
+let frames=8,i=0,play=true,mirror=false,slowmo=false,images=[],last=0;
+function load(){i=0;frames=['run','carry'].includes(sel.value)?8:4;images=['aarav','kavya'].map(n=>{let im=new Image();im.src='references/sprites/'+n+'_'+sel.value+'.png';return im})}
+sel.onchange=load;load();
+toggle.onclick=()=>{play=!play;toggle.textContent=play?'Pause':'Play'}
+step.onclick=()=>{play=false;toggle.textContent='Play';i=(i+1)%frames}
+flip.onclick=()=>mirror=!mirror;slow.onclick=()=>{slowmo=!slowmo;slow.textContent=slowmo?'Normal speed':'¼ speed'}
+function draw(t){if(t-last>1000*(slowmo?4:1)/(frames==8?11:6)){last=t;if(play)i=(i+1)%frames}
+ctx.clearRect(0,0,944,460);ctx.fillRect(0,430,944,1);
+images.forEach((im,j)=>{if(!im.naturalWidth)return;ctx.save();ctx.translate(236+472*j,0);ctx.scale(mirror?-1:1,1);ctx.drawImage(im,i%4*444,Math.floor(i/4)*444,444,444,-222,0,444,444);ctx.restore()});
+label.textContent=sel.value+' · frame '+(i+1)+' / '+frames;requestAnimationFrame(draw)}requestAnimationFrame(draw)
+</script>
