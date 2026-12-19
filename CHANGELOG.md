@@ -2,6 +2,25 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.6.0-phase5-audio-fonts-ui-art] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-5-start-checkpoint` (`248e4b6`).
+- Merged all **14 Phase 4/5 assets** from `references/phase4_assets/` (preserving `playground_bgm.ogg.import` loop sidecar and `NOTO_LICENSE.txt`).
+- **Audio buses** (`default_bus_layout.tres`): `Master` (`0 dB`), `Music` (`-16 dB`), `SFX` (`-7 dB`).
+- **Reusable `AudioManager`** (`scripts/app/audio_manager.gd`):
+  - Single persistent `Music` player for seamless `playground_bgm.ogg` looping (never restarts across menu navigation).
+  - Smooth fade ducking (`-9 dB`) when paused.
+  - Pooled `SFX` players for all 7 cues (`ui_click`, `whistle_go`, `rumal_grab`, `grab_miss`, `tag_pop`, `escape_cheer`, `match_win` once per player win) with duplicate suppression.
+  - Haptic feedback (`Input.vibrate_handheld`) on grab (`35 ms`), tag (`55 ms`), escape (`55 ms`), and match win (`120 ms`), respecting `vibrationEnabled`.
+  - Persists `masterMuted`, `musicVolumeDb`, and `sfxVolumeDb` in `GameDataStore`.
+- **Graphics & Gujarati Fonts:**
+  - `rumal_daav_logo.png` integrated on **Splash** and **Home**.
+  - `avatar_aarav.png` & `avatar_kavya.png` integrated on **Home** & **Profile**.
+  - `btn_frame_gold.png` rendered via **`NinePatchRect`** (`48 / 44` margins) with dark navy localized `PLAY` caption.
+  - `NotoSansGujarati-Bold.ttf` (headings/buttons) and `NotoSansGujarati-Regular.ttf` (descriptions) wired in `UIThemeHelper`, displaying native **રૂમાલ દાવ** in Gujarati mode.
+- Copied and ran supplied `verify_pack.gd` (`14/14 loaded`) + added `tests/verify_phase5.gd`.
+
 ## [0.5.0-phase4-ui-and-persistence] - 2026-12-19
 
 ### Added

@@ -21,7 +21,7 @@ Or run directly from PowerShell:
 & "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.8-stable_win64_console.exe" --headless --path "c:\Projects\rumaldav" --script tests/test_runner.gd
 ```
 
-Latest verified result: **56 passed, 0 failed** (`verify_phase4`: 7, `verify_chatgpt_v2`: 25, `verify_practice`: 8, `test_runner`: 16).
+Latest verified result: **65+ passed, 0 failed** (`verify_pack`: 14/14, `verify_phase5`: 9, `verify_phase4`: 7, `verify_chatgpt_v2`: 25, `verify_practice`: 8, `test_runner`: 16).
 
 ## Controls
 

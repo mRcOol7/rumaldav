@@ -52,6 +52,9 @@ var _transition_timer: float = 0.0
 # Dynamic widgets updated on screen open / language switch
 var _home_player_name: Label
 var _home_avatar: TextureRect
+var _home_logo: TextureRect
+var _home_gu_title: Label
+var _home_play_btn: Button
 var _home_aarav: AnimatedSprite2D
 var _home_kavya: AnimatedSprite2D
 var _char_preview_a: AnimatedSprite2D
@@ -233,6 +236,10 @@ func _refresh_dynamic_ui() -> void:
 		_home_player_name.text = p_name
 	if _home_avatar != null:
 		_home_avatar.texture = UIThemeHelper.load_avatar(p_char)
+	if _home_gu_title != null:
+		_home_gu_title.visible = (Loc.get_language() == "gu")
+	if _home_play_btn != null and _home_play_btn.has_node("Caption"):
+		(_home_play_btn.get_node("Caption") as Label).text = Loc.t("play")
 	if _char_sel_label_a != null:
 		_char_sel_label_a.text = "AARAV  •  SELECTED" if p_char == "aarav" else "AARAV"
 	if _char_sel_label_b != null:
@@ -288,16 +295,16 @@ func _build_splash() -> Control:
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 12)
 	center.add_child(vb)
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(128, 128)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists("res://assets/art/ui/app_icon.png"):
-		icon.texture = load("res://assets/art/ui/app_icon.png") as Texture2D
-	vb.add_child(icon)
-	var title := UIThemeHelper.make_label("RUMAL DAAV", 54, UIThemeHelper.GOLD, 10)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(title)
+	var logo := TextureRect.new()
+	logo.custom_minimum_size = Vector2(460, 175)
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists("res://assets/art/ui/rumal_daav_logo.png"):
+		logo.texture = load("res://assets/art/ui/rumal_daav_logo.png") as Texture2D
+	vb.add_child(logo)
+	var gu_splash := UIThemeHelper.make_label("રૂમાલ દાવ", 36, UIThemeHelper.GOLD, 8, true)
+	gu_splash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(gu_splash)
 	return c
 
 
@@ -354,24 +361,29 @@ func _build_home() -> Control:
 	set_btn.pressed.connect(func(): show_screen(Screen.SETTINGS))
 	tr.add_child(set_btn)
 
-	# Center Logo & Animated Aarav / Kavya
-	var title := UIThemeHelper.make_label("RUMAL DAAV", 64, UIThemeHelper.GOLD, 12)
-	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.offset_left = -300
-	title.offset_top = 92
-	title.offset_right = 300
-	title.offset_bottom = 175
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c.add_child(title)
+	# Center Illustrated Logo & Native Gujarati Bold Title
+	_home_logo = TextureRect.new()
+	_home_logo.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_home_logo.offset_left = -260
+	_home_logo.offset_top = 72
+	_home_logo.offset_right = 260
+	_home_logo.offset_bottom = 265
+	_home_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_home_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_home_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/art/ui/rumal_daav_logo.png"):
+		_home_logo.texture = load("res://assets/art/ui/rumal_daav_logo.png") as Texture2D
+	c.add_child(_home_logo)
 
-	var sub := UIThemeHelper.make_label("રૂમાલ દાવ  •  School Playground Duel", 22, Color.WHITE, 6)
-	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	sub.offset_left = -280
-	sub.offset_top = 172
-	sub.offset_right = 280
-	sub.offset_bottom = 208
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	c.add_child(sub)
+	_home_gu_title = UIThemeHelper.make_label("રૂમાલ દાવ", 38, UIThemeHelper.GOLD, 8, true)
+	_home_gu_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_home_gu_title.offset_left = -260
+	_home_gu_title.offset_top = 258
+	_home_gu_title.offset_right = 260
+	_home_gu_title.offset_bottom = 312
+	_home_gu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_home_gu_title.visible = (Loc.get_language() == "gu")
+	c.add_child(_home_gu_title)
 
 	_home_aarav = AnimatedSprite2D.new()
 	_home_aarav.sprite_frames = CharacterAnimator.build_sprite_frames("aarav")
@@ -399,11 +411,9 @@ func _build_home() -> Control:
 	bot.add_theme_constant_override("separation", 14)
 	c.add_child(bot)
 
-	var play_btn := UIThemeHelper.make_gold_button("PLAY", Vector2(220, 74), 28)
-	play_btn.icon = UIThemeHelper.load_icon("res://rumal_art/ui/play.tres")
-	play_btn.expand_icon = true
-	play_btn.pressed.connect(func(): show_screen(Screen.MODE_SELECT))
-	bot.add_child(play_btn)
+	_home_play_btn = UIThemeHelper.make_ninepatch_gold_button(Loc.t("play"), Vector2(240, 82), 28)
+	_home_play_btn.pressed.connect(func(): show_screen(Screen.MODE_SELECT))
+	bot.add_child(_home_play_btn)
 
 	var prac_btn := UIThemeHelper.make_blue_button("PRACTICE", Vector2(150, 62), 16)
 	prac_btn.icon = UIThemeHelper.load_icon("res://rumal_art/ui/tutorial.tres")

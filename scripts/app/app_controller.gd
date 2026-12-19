@@ -15,6 +15,7 @@ extends Node
 @onready var grab_button: GrabButton = $TouchControls/Root/GrabButton
 @onready var fake_button: FakeButton = $TouchControls/Root/FakeButton
 @onready var menu_shell: MenuShell = $MenuShell
+@onready var audio: AudioManager = $AudioManager
 
 var match_ctrl: MatchController = MatchController.new(GameConfig.make_phase2_tuned())
 var practice_ctrl: PracticeController = PracticeController.new()
@@ -81,6 +82,7 @@ func _ready() -> void:
 	_apply_arena_selection()
 	_apply_settings()
 	_set_gameplay_active(false)
+	audio.ensure_music_playing()
 
 
 func _set_gameplay_active(active: bool) -> void:
@@ -109,6 +111,8 @@ func _apply_arena_selection() -> void:
 
 func _apply_settings() -> void:
 	Loc.set_language(str(data_store.settings.get("language", "en")))
+	if audio != null:
+		audio.apply_settings(data_store.settings)
 	if virtual_joystick != null:
 		virtual_joystick.sensitivity = float(data_store.settings.get("joystickSensitivity", 1.0))
 	var left_handed: bool = bool(data_store.settings.get("leftHanded", false))
@@ -256,11 +260,14 @@ func _sync_views(delta: float) -> void:
 		rumal_view.trigger_pickup_pop()
 		if snap.carrier_side == side_a:
 			_match_grabs += 1
+			audio.play_sfx("rumal_grab")
+			audio.vibrate(35)
 			runner_a_view.trigger_anim_override("grab", 0.20)
 			runner_a_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_BLUE_TEAM, 0.14)
 			hud.show_toast("NICE GRAB! RUN HOME!", 1.25)
 		else:
+			audio.play_sfx("rumal_grab")
 			runner_b_view.trigger_anim_override("grab", 0.20)
 			runner_b_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_GOLD_TEAM, 0.14)
@@ -271,6 +278,7 @@ func _sync_views(delta: float) -> void:
 	var cur_cd: int = human_snap_check.miss_cooldown_ticks if human_snap_check != null else 0
 	if _last_human_cd == 0 and cur_cd > 0:
 		_match_misses += 1
+		audio.play_sfx("grab_miss")
 		playtest_stats.record_missed_grab()
 		hud.show_toast("MISS!", 0.55)
 	_last_human_cd = cur_cd
@@ -353,6 +361,8 @@ func _on_menu_difficulty_changed(dname: String) -> void:
 
 
 func _on_home_requested() -> void:
+	audio.play_sfx("ui_click")
+	audio.set_music_ducked(false)
 	practice_ctrl.stop()
 	match_ctrl.set_paused(false)
 	hud.hide_round_result()
@@ -376,6 +386,7 @@ func _on_round_started(_round_number: int, _side_a: int) -> void:
 
 func _on_phase_changed(new_phase: int) -> void:
 	if _last_phase == MatchTypes.MatchPhase.COUNTDOWN and new_phase == MatchTypes.MatchPhase.CONTEST:
+		audio.play_sfx("whistle_go")
 		human_input.on_contest_started()
 	elif new_phase == MatchTypes.MatchPhase.COUNTDOWN:
 		human_input.lock_held_grab_until_release()
@@ -397,6 +408,8 @@ func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int)
 	playtest_stats.record_round_result(result)
 
 	if result.reason == MatchTypes.RoundReason.TAG:
+		audio.play_sfx("tag_pop")
+		audio.vibrate(55)
 		arena_renderer.trigger_flash(GameConfig.COLOR_TAG_ALERT, 0.24)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
 			runner_a_view.trigger_anim_override("tag", 1.0)
@@ -407,6 +420,8 @@ func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int)
 			runner_a_view.trigger_anim_override("defeat", 1.0)
 			runner_b_view.trigger_tag_impact()
 	elif result.reason == MatchTypes.RoundReason.ESCAPE:
+		audio.play_sfx("escape_cheer")
+		audio.vibrate(55)
 		rumal_view.set_victory_wave(true)
 		var win_col: Color = GameConfig.COLOR_BLUE_TEAM if result.winning_participant_id == MatchController.PARTICIPANT_A_ID else GameConfig.COLOR_GOLD_TEAM
 		arena_renderer.trigger_flash(win_col, 0.22)
@@ -435,6 +450,9 @@ func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
 	)
 	playtest_stats.save_local_report()
 	print("[PlaytestStats] %s" % JSON.stringify(playtest_stats.to_dict()))
+	if summary.winner_participant_id == MatchController.PARTICIPANT_A_ID:
+		audio.play_sfx("match_win", 500)
+		audio.vibrate(120)
 	_set_gameplay_active(false)
 	menu_shell.open_result_screen(summary, MatchController.PARTICIPANT_A_ID, _match_grabs, _match_escapes, _match_catches, duration_sec)
 
@@ -442,13 +460,17 @@ func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
 func _on_pause_toggled() -> void:
 	if match_ctrl.phase == MatchTypes.MatchPhase.MATCH_RESULT:
 		return
+	audio.play_sfx("ui_click")
 	var next_pause: bool = not match_ctrl.is_paused
 	match_ctrl.set_paused(next_pause)
+	audio.set_music_ducked(next_pause)
 	if next_pause:
 		human_input.clear_inputs()
 
 
 func _on_resume_requested() -> void:
+	audio.play_sfx("ui_click")
+	audio.set_music_ducked(false)
 	match_ctrl.set_paused(false)
 	human_input.lock_held_grab_until_release()
 

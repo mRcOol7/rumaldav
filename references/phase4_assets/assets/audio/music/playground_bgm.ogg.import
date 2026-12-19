@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cne1stwtih6tl"
-path="res://.godot/imported/playground_bgm.ogg-a892b0da7cf876559ee548c43a435c1e.oggvorbisstr"
+path="res://.godot/imported/playground_bgm.ogg-5736aa654c58b4f10a2488af408cac8d.oggvorbisstr"
 
 [deps]
 
-source_file="res://assets/audio/music/playground_bgm.ogg"
-dest_files=["res://.godot/imported/playground_bgm.ogg-a892b0da7cf876559ee548c43a435c1e.oggvorbisstr"]
+source_file="res://references/phase4_assets/assets/audio/music/playground_bgm.ogg"
+dest_files=["res://.godot/imported/playground_bgm.ogg-5736aa654c58b4f10a2488af408cac8d.oggvorbisstr"]
 
 [params]
 

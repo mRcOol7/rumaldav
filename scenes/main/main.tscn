@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/game/render/hud_controller.gd" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/match/touch_controls.tscn" id="6_touch"]
 [ext_resource type="Script" path="res://scripts/ui/menu_shell.gd" id="7_menu"]
+[ext_resource type="Script" path="res://scripts/app/audio_manager.gd" id="8_audio"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_app")
@@ -36,3 +37,6 @@ script = ExtResource("5_hud")
 
 [node name="MenuShell" type="CanvasLayer" parent="."]
 script = ExtResource("7_menu")
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("8_audio")

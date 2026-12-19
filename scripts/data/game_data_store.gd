@@ -62,6 +62,9 @@ func _init_defaults() -> void:
 		"reducedMotion": false,
 		"leftHanded": false,
 		"joystickSensitivity": 1.0,
+		"masterMuted": false,
+		"musicVolumeDb": -16.0,
+		"sfxVolumeDb": -7.0,
 		# Legacy keys kept for backward compatibility
 		"soundEnabled": true,
 		"difficulty": "Medium",
