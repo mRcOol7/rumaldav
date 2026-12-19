@@ -2,6 +2,20 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [1.0.0-phase6-android-debug] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-6-start-checkpoint` (`4d4c62f`).
+- Installed official **Godot `4.8.stable` Android export templates**, **`build-tools;36.1.0`**, and **`platforms;android-36`**.
+- Built, aligned, signed, and verified **`builds/android/RumalDaav-v1.0.0-debug.apk`** (`60.22 MB`, `com.rumaldav.game`, Min SDK `24`, Target SDK `36`, `arm64-v8a`, `android.permission.VIBRATE` only, zero Internet permission).
+- Installed and launched cleanly on physical **`motorola one fusion+`** (`ZF62273TCG`, Android 11, `1080×2340`) with **0 `godot:E` errors**.
+- Added [ANDROID_BUILD_REPORT.md](ANDROID_BUILD_REPORT.md), [DEVICE_TEST_REPORT.md](DEVICE_TEST_REPORT.md), and [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+
+### Fixed
+- Resolved duplicate `playground_bgm.ogg` UID warning by adding `references/.gdignore` (also excluded `20.10 MB` of reference files from APK).
+- Fixed real-device Android `.pck` bug in `MenuShell._get_cached_thumb()` (switched from `Image.load_from_file()` to `load(path)`).
+- Switched renderer to `gl_compatibility` with `import_etc2_astc=true` for broad Android GPU support.
+
 ## [0.6.0-phase5-audio-fonts-ui-art] - 2026-12-19
 
 ### Added

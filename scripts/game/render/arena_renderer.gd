@@ -138,11 +138,13 @@ func _draw() -> void:
 	var center_px: Vector2 = GameConfig.world_to_canvas(GameConfig.RUMAL_START_POS)
 	var center_r_px: float = GameConfig.CENTER_CIRCLE_RADIUS * GameConfig.RENDER_SCALE
 
-	# Full-bleed arena background positioned so the top ~21% scenery strip sits right above the playable area
-	# Covers both 16:9 and ultra-wide 20:9 Android displays cleanly with zero empty gaps
-	var bg_rect := Rect2(-220, -162, w + 440, h + 215)
+	# Cover the visible area in court-local coordinates. Crop scenery only.
+	var bg_rect := get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
 	if _arena_tex != null:
-		draw_texture_rect(_arena_tex, bg_rect, false)
+		var source := _arena_tex.get_size()
+		var ratio := bg_rect.size / source
+		var covered := source * maxf(ratio.x, ratio.y)
+		draw_texture_rect(_arena_tex, Rect2(bg_rect.get_center() - covered * 0.5, covered), false)
 	else:
 		draw_rect(bg_rect, GameConfig.COLOR_SAND)
 

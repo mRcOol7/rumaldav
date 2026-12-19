@@ -53,7 +53,7 @@ func reset(p_round_number: int, left_participant_id: String, right_participant_i
 
 ## Advance the round by exactly one fixed simulation tick (1/60 s).
 ## Returns the RoundResult on the exact tick the round ends, or null otherwise.
-func step(left_intent: MatchTypes.PlayerIntent, right_intent: MatchTypes.PlayerIntent) -> MatchTypes.RoundResult:
+func step(left_intent: MatchTypes.PlayerIntent, right_intent: MatchTypes.PlayerIntent, timed: bool = true) -> MatchTypes.RoundResult:
 	if round_finished:
 		return null
 
@@ -124,7 +124,7 @@ func step(left_intent: MatchTypes.PlayerIntent, right_intent: MatchTypes.PlayerI
 			return _finish_round(pursuer, MatchTypes.RoundReason.TAG)
 
 	# 6. Evaluate timeout (after home & tag so final-tick actions win over timeout)
-	if tick >= GameConfig.ROUND_MAX_TICKS:
+	if timed and tick >= GameConfig.ROUND_MAX_TICKS:
 		return _finish_round(MatchTypes.Side.NONE, MatchTypes.RoundReason.TIMEOUT)
 
 	return null

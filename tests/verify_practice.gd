@@ -45,6 +45,17 @@ func _init() -> void:
 	p.step(MatchTypes.PlayerIntent.new(Vector2.ZERO, false))
 	_check(default_off and stayed_manual and p.completed, "Practice optional auto-pickup works (default OFF)")
 
+	for drill in range(5):
+		p.start_exercise(drill)
+		var start: Vector2 = p.simulation.positions[MatchTypes.Side.RIGHT]
+		var moved := false
+		for tick in range(GameConfig.ROUND_MAX_TICKS + 120):
+			p.step(MatchTypes.PlayerIntent.new())
+			if start.distance_to(p.simulation.positions[MatchTypes.Side.RIGHT]) > 3.0:
+				moved = true
+		_check(moved and not p.failed and p.simulation.tick > GameConfig.ROUND_MAX_TICKS,
+			"Practice %d: moving opponent and no match timeout" % (drill + 1))
+
 	# Verify Phase 3.3 round transition timings (3s / 1.5s / 1s)
 	var ctrl := MatchController.new()
 	ctrl.start_new_match(MatchTypes.BotDifficulty.MEDIUM, MatchTypes.Side.LEFT, "timings_test")

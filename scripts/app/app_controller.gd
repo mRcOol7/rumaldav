@@ -45,6 +45,10 @@ var _round_pickup_tick: int = 0
 
 func _ready() -> void:
 	data_store.load_all()
+	if OS.has_feature("android"):
+		get_window().mode = Window.MODE_FULLSCREEN
+	get_viewport().size_changed.connect(_layout_viewport)
+	_layout_viewport()
 	human_input.bind_controls(virtual_joystick, grab_button, fake_button)
 
 	# Connect match signals
@@ -83,6 +87,26 @@ func _ready() -> void:
 	_apply_settings()
 	_set_gameplay_active(false)
 	audio.ensure_music_playing()
+
+
+func _layout_viewport() -> void:
+	var view := get_viewport().get_visible_rect()
+	# Translate the entire world together, leaving simulation coordinates intact.
+	$ArenaRoot.position = (view.size - Vector2(1280, 720)) * 0.5 + Vector2(140, 146)
+	arena_renderer.queue_redraw()
+	var safe := view
+	if OS.has_feature("android"):
+		var pixels := Rect2(DisplayServer.get_display_safe_area())
+		var bounds := Rect2(Vector2.ZERO, Vector2(get_window().size))
+		if pixels.intersects(bounds):
+			safe = pixels.intersection(bounds)
+			safe.position *= view.size / bounds.size
+			safe.size *= view.size / bounds.size
+	for control: Control in [$TouchControls/Root, hud.root, menu_shell.content]:
+		control.offset_left = safe.position.x
+		control.offset_top = safe.position.y
+		control.offset_right = safe.end.x - view.end.x
+		control.offset_bottom = safe.end.y - view.end.y
 
 
 func _set_gameplay_active(active: bool) -> void:
@@ -243,7 +267,7 @@ func _sync_views(delta: float) -> void:
 		elif psnap.carrier_side == MatchTypes.Side.RIGHT:
 			p_hand = runner_b_view.get_hand_global_position()
 		rumal_view.apply_snapshot(psnap, p_hand, delta)
-		hud.update_practice_bar(true, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled)
+		hud.update_practice_bar(true, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled, practice_ctrl.exercise == PracticeController.Exercise.FAKE_GRAB)
 		return
 
 	arena_renderer.set_practice_target(Vector2(-1, -1))
@@ -505,9 +529,12 @@ func _on_practice_mode_requested(exercise: int) -> void:
 	runner_a_view.clear_anim_override()
 	runner_b_view.clear_anim_override()
 	human_input.clear_inputs()
-	var next_ex: int = ((practice_ctrl.exercise + 1) % 5) if exercise < 0 else exercise
+	if exercise < 0 and practice_ctrl.exercise == PracticeController.Exercise.FAKE_GRAB:
+		_on_home_requested()
+		return
+	var next_ex: int = practice_ctrl.exercise + 1 if exercise < 0 else exercise
 	practice_ctrl.start_exercise(next_ex)
-	hud.show_toast("PRACTICE MODE", 0.9)
+	_sync_views(0.0)
 
 
 func _on_practice_retry_requested() -> void:
@@ -524,7 +551,7 @@ func _on_practice_exit_requested() -> void:
 
 func _on_practice_auto_pickup_toggled() -> void:
 	practice_ctrl.auto_pickup_enabled = not practice_ctrl.auto_pickup_enabled
-	hud.update_practice_bar(practice_ctrl.active, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled)
+	hud.update_practice_bar(practice_ctrl.active, practice_ctrl.get_exercise_title(), practice_ctrl.completed, practice_ctrl.auto_pickup_enabled, practice_ctrl.exercise == PracticeController.Exercise.FAKE_GRAB)
 
 
 func _on_arena_selected(arena_id: String) -> void:

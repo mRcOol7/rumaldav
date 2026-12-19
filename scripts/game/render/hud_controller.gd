@@ -31,6 +31,8 @@ var _banner_panel: PanelContainer
 var _banner_title: Label
 var _banner_detail: Label
 
+var top_center := HBoxContainer.new()
+var pause_btn := Button.new()
 var _practice_bar: PanelContainer
 var _practice_label: Label
 var _practice_next_btn: Button
@@ -57,14 +59,14 @@ func _ready() -> void:
 	_build_ui()
 
 
+var root := Control.new()
+
 func _build_ui() -> void:
-	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
 	# --- Pill Scoreboard (matches reference image) ---
-	var top_center := HBoxContainer.new()
 	top_center.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	top_center.offset_left = -225
 	top_center.offset_top = 12
@@ -159,7 +161,6 @@ func _build_ui() -> void:
 	root.add_child(_round_badge)
 
 	# Circular Pause Icon Button at Top Right (matches reference image)
-	var pause_btn := Button.new()
 	pause_btn.text = "II"
 	pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pause_btn.offset_left = -74
@@ -311,9 +312,9 @@ func _build_ui() -> void:
 	pbar_style.content_margin_bottom = 8
 	_practice_bar.add_theme_stylebox_override("panel", pbar_style)
 	_practice_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_practice_bar.offset_left = -360
+	_practice_bar.offset_left = -550
 	_practice_bar.offset_top = 12
-	_practice_bar.offset_right = 360
+	_practice_bar.offset_right = 550
 	_practice_bar.offset_bottom = 68
 	_practice_bar.visible = false
 	root.add_child(_practice_bar)
@@ -322,27 +323,19 @@ func _build_ui() -> void:
 	pbar_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	pbar_row.add_theme_constant_override("separation", 10)
 	_practice_bar.add_child(pbar_row)
-	_practice_label = _make_label("PRACTICE", 15, Color.WHITE)
+	_practice_label = _make_label("PRACTICE", 22, Color.WHITE)
 	_practice_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pbar_row.add_child(_practice_label)
-	var p_retry := Button.new()
-	p_retry.text = "RETRY (R)"
-	p_retry.focus_mode = Control.FOCUS_NONE
+	var p_retry := UIThemeHelper.make_blue_button("Retry", Vector2(124, 68), 22)
 	p_retry.pressed.connect(func(): practice_retry_requested.emit())
 	pbar_row.add_child(p_retry)
-	_practice_auto_btn = Button.new()
-	_practice_auto_btn.text = "AUTO: OFF"
-	_practice_auto_btn.focus_mode = Control.FOCUS_NONE
+	_practice_auto_btn = UIThemeHelper.make_blue_button("Auto: Off", Vector2(150, 68), 21)
 	_practice_auto_btn.pressed.connect(func(): practice_auto_pickup_toggled.emit())
 	pbar_row.add_child(_practice_auto_btn)
-	_practice_next_btn = Button.new()
-	_practice_next_btn.text = "NEXT"
-	_practice_next_btn.focus_mode = Control.FOCUS_NONE
+	_practice_next_btn = UIThemeHelper.make_gold_button("Next", Vector2(144, 68), 24)
 	_practice_next_btn.pressed.connect(func(): practice_mode_requested.emit(-1))
 	pbar_row.add_child(_practice_next_btn)
-	var p_exit := Button.new()
-	p_exit.text = "EXIT"
-	p_exit.focus_mode = Control.FOCUS_NONE
+	var p_exit := UIThemeHelper.make_blue_button("Exit", Vector2(110, 68), 22)
 	p_exit.pressed.connect(func(): practice_exit_requested.emit())
 	pbar_row.add_child(p_exit)
 
@@ -550,14 +543,18 @@ func hide_match_result() -> void:
 	_result_overlay.visible = false
 
 
-func update_practice_bar(active: bool, title_text: String, completed: bool, auto_pickup: bool = false) -> void:
+func update_practice_bar(active: bool, title_text: String, completed: bool, auto_pickup: bool = false, last: bool = false) -> void:
+	top_center.visible = not active
+	pause_btn.visible = not active
+	_round_badge.visible = not active
+	_practice_next_btn.text = "Finish" if last else "Next"
 	if _practice_bar != null:
 		_practice_bar.visible = active
 	if _practice_label != null and active:
-		_practice_label.text = ("DONE!  " + title_text) if completed else title_text
+		_practice_label.text = ("All done! Tap Finish" if last else "Well done! Tap Next") if completed else title_text
 		_practice_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60) if completed else Color.WHITE)
 	if _practice_auto_btn != null:
-		_practice_auto_btn.text = "AUTO: ON" if auto_pickup else "AUTO: OFF"
+		_practice_auto_btn.text = "Auto: On" if auto_pickup else "Auto: Off"
 	if _countdown_label != null and active:
 		_countdown_label.text = ""
 	if _pause_overlay != null and active:

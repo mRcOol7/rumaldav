@@ -95,6 +95,8 @@ func bind_store(store: GameDataStore) -> void:
 		_refresh_dynamic_ui()
 
 
+var content := Control.new()
+
 func _build_shell() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +111,9 @@ func _build_shell() -> void:
 		_bg_rect.texture = load("res://rumal_art/arenas/school.png") as Texture2D
 	_bg_rect.modulate = Color(0.55, 0.56, 0.64, 1.0)
 	_root.add_child(_bg_rect)
+	content.set_anchors_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(content)
 
 	_screens[Screen.SPLASH] = _build_splash()
 	_screens[Screen.HOME] = _build_home()
@@ -125,7 +130,10 @@ func _build_shell() -> void:
 		var scr: Control = _screens[k]
 		scr.set_anchors_preset(Control.PRESET_FULL_RECT)
 		scr.visible = false
-		_root.add_child(scr)
+		if k == Screen.SPLASH:
+			_root.add_child(scr)
+		else:
+			content.add_child(scr)
 
 	_fade_overlay = ColorRect.new()
 	_fade_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -387,18 +395,22 @@ func _build_home() -> Control:
 
 	_home_aarav = AnimatedSprite2D.new()
 	_home_aarav.sprite_frames = CharacterAnimator.build_sprite_frames("aarav")
-	_home_aarav.position = Vector2(250, 420)
+
 	_home_aarav.scale = Vector2(0.75, 0.75)
 	_home_aarav.play("run")
 	c.add_child(_home_aarav)
 
 	_home_kavya = AnimatedSprite2D.new()
 	_home_kavya.sprite_frames = CharacterAnimator.build_sprite_frames("kavya")
-	_home_kavya.position = Vector2(1030, 420)
+
 	_home_kavya.scale = Vector2(0.75, 0.75)
 	_home_kavya.flip_h = true
 	_home_kavya.play("run")
 	c.add_child(_home_kavya)
+	c.resized.connect(func():
+		_home_aarav.position = c.size * Vector2(0.195, 0.583)
+		_home_kavya.position = c.size * Vector2(0.805, 0.583)
+	)
 
 	# Bottom navigation row
 	var bot := HBoxContainer.new()
@@ -415,7 +427,7 @@ func _build_home() -> Control:
 	_home_play_btn.pressed.connect(func(): show_screen(Screen.MODE_SELECT))
 	bot.add_child(_home_play_btn)
 
-	var prac_btn := UIThemeHelper.make_blue_button("PRACTICE", Vector2(150, 62), 16)
+	var prac_btn := UIThemeHelper.make_blue_button("PRACTICE", Vector2(185, 62), 20)
 	prac_btn.icon = UIThemeHelper.load_icon("res://rumal_art/ui/tutorial.tres")
 	prac_btn.expand_icon = true
 	prac_btn.pressed.connect(func():
@@ -424,17 +436,19 @@ func _build_home() -> Control:
 	)
 	bot.add_child(prac_btn)
 
-	var char_btn := UIThemeHelper.make_blue_button("CHARACTERS", Vector2(160, 62), 16)
+	var char_btn := UIThemeHelper.make_blue_button("CHARACTERS", Vector2(222, 62), 20)
 	char_btn.icon = UIThemeHelper.load_icon("res://rumal_art/ui/teams.tres")
 	char_btn.expand_icon = true
 	char_btn.pressed.connect(func(): show_screen(Screen.CHARACTER_SELECT))
 	bot.add_child(char_btn)
 
-	var arena_btn := UIThemeHelper.make_blue_button("ARENAS", Vector2(140, 62), 16)
+	var arena_btn := UIThemeHelper.make_blue_button("ARENAS", Vector2(164, 62), 20)
+	arena_btn.icon = UIThemeHelper.load_icon("res://assets/court.svg")
+	arena_btn.expand_icon = true
 	arena_btn.pressed.connect(func(): show_screen(Screen.ARENA_SELECT))
 	bot.add_child(arena_btn)
 
-	var stats_btn := UIThemeHelper.make_blue_button("STATS", Vector2(130, 62), 16)
+	var stats_btn := UIThemeHelper.make_blue_button("STATS", Vector2(146, 62), 20)
 	stats_btn.icon = UIThemeHelper.load_icon("res://rumal_art/ui/trophy.tres")
 	stats_btn.expand_icon = true
 	stats_btn.pressed.connect(func(): show_screen(Screen.STATS))
@@ -577,6 +591,16 @@ func _build_arena_select() -> Control:
 			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			btn.add_child(tex)
+			var caption := Label.new()
+			caption.text = btn.text
+			btn.text = ""
+			caption.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			caption.offset_top = -34
+			caption.offset_bottom = -5
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(caption)
 		var captured_id: String = aid
 		btn.pressed.connect(func():
 			if data_store != null:
@@ -592,12 +616,11 @@ func _build_arena_select() -> Control:
 func _get_cached_thumb(aid: String, path: String) -> Texture2D:
 	if _arena_thumbs.has(aid):
 		return _arena_thumbs[aid]
-	var img: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
-	if img != null:
-		img.resize(240, 135, Image.INTERPOLATE_BILINEAR)
-		var tex := ImageTexture.create_from_image(img)
-		_arena_thumbs[aid] = tex
-		return tex
+	if ResourceLoader.exists(path):
+		var res_tex := load(path) as Texture2D
+		if res_tex != null:
+			_arena_thumbs[aid] = res_tex
+			return res_tex
 	return null
 
 

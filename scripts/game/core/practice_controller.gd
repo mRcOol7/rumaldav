@@ -24,13 +24,14 @@ var auto_pickup_enabled: bool = false  # Optional Practice-only helper; manual g
 var simulation: RoundSimulation = RoundSimulation.new(GameConfig.make_phase2_tuned())
 var target_world: Vector2 = Vector2(-1, -1)
 
-var _cpu_dir: float = -1.0
+var failed := false
 
 
 func start_exercise(p_exercise: int) -> void:
 	active = true
 	exercise = p_exercise
 	completed = false
+	failed = false
 	simulation.reset(1, MatchController.PARTICIPANT_A_ID, MatchController.PARTICIPANT_B_ID)
 	target_world = Vector2(-1, -1)
 
@@ -51,7 +52,6 @@ func start_exercise(p_exercise: int) -> void:
 			simulation.carrier_side = MatchTypes.Side.RIGHT
 			simulation.pickup_tick = 0
 			simulation.tick = 20  # Grace already elapsed for immediate catch practice
-			_cpu_dir = -1.0
 		Exercise.FAKE_GRAB:
 			simulation.positions[MatchTypes.Side.LEFT] = Vector2(44.0, 28.0)
 			simulation.positions[MatchTypes.Side.RIGHT] = Vector2(88.0, 28.0)
@@ -67,42 +67,43 @@ func stop() -> void:
 
 
 func get_exercise_title() -> String:
+	if failed:
+		return "Caught! Tap Retry to try again"
 	match exercise:
-		Exercise.MOVE: return "1/5 MOVE: Reach the green ring (WASD / Arrows / Joystick)"
-		Exercise.GRAB: return "2/5 GRAB: Move close & press Grab (Space / E / Button)"
-		Exercise.RETURN_HOME: return "3/5 RETURN HOME: Grab the rumal & cross the BLUE line"
-		Exercise.CATCH: return "4/5 CATCH: Chase & tag the CPU carrier!"
-		Exercise.FAKE_GRAB: return "5/5 FAKE GRAB: Press F / Shift near the rumal!"
-		_: return "PRACTICE"
+		Exercise.MOVE: return "1/5   Use the joystick to reach the green ring"
+		Exercise.GRAB: return "2/5   Move to the rumal and tap Grab"
+		Exercise.RETURN_HOME: return "3/5   Grab the rumal and run back left"
+		Exercise.CATCH: return "4/5   Chase and touch the runner"
+		Exercise.FAKE_GRAB: return "5/5   Tap Fake beside the rumal"
+		_: return "Practice"
 
 
 func step(human_intent: MatchTypes.PlayerIntent) -> void:
-	if not active or completed:
+	if not active or completed or failed:
 		return
 
-	var cpu_intent := MatchTypes.PlayerIntent.new()
+	var cpu: Vector2 = simulation.positions[MatchTypes.Side.RIGHT]
+	var player: Vector2 = simulation.positions[MatchTypes.Side.LEFT]
+	var t := float(simulation.tick) / GameConfig.TICKS_PER_SECOND
+	# Shadow the player from the far side without blocking introductory drills.
+	var goal := Vector2(76.0 + 6.0 * cos(t * 1.5), 28.0 + 9.0 * sin(t * 1.2))
+	goal.y += clampf((player.y - 28.0) * 0.35, -6.0, 6.0)
+	var pace := 0.48
 	if exercise == Exercise.CATCH:
-		# Gentle zig-zag jog so player learns interception & automatic tagging
-		var cpu_pos: Vector2 = simulation.positions[MatchTypes.Side.RIGHT]
-		var vy: float = sin(float(simulation.tick) * 0.06) * 0.65
-		var vx: float = 0.25  # Drift slowly toward right home line
-		if cpu_pos.x > 82.0:
-			vx = -0.35
-		cpu_intent = MatchTypes.PlayerIntent.new(Vector2(vx, vy).normalized(), false)
-		# Scale down via gentle speed cap by alternating coast ticks
-		if simulation.tick % 3 == 0:
-			cpu_intent = MatchTypes.PlayerIntent.new(Vector2.ZERO, false)
+		# A continuous loop stays inside the home line and allows interception.
+		goal = Vector2(64.0 - 12.0 * cos(t), 28.0 + 9.0 * sin(t))
+		pace = 0.65
 	elif exercise == Exercise.RETURN_HOME and simulation.carrier_side == MatchTypes.Side.LEFT:
-		var chase_dir: Vector2 = simulation.positions[MatchTypes.Side.LEFT] - simulation.positions[MatchTypes.Side.RIGHT]
-		if chase_dir.length_squared() > 0.1 and simulation.tick % 2 == 0:
-			cpu_intent = MatchTypes.PlayerIntent.new(chase_dir.normalized(), false)
+		goal = player
+		pace = 0.62
+	var cpu_intent := MatchTypes.PlayerIntent.new(((goal - cpu) / 5.0).limit_length(pace), false)
 
 	var effective_intent: MatchTypes.PlayerIntent = human_intent
 	if auto_pickup_enabled and simulation.carrier_side == MatchTypes.Side.NONE and exercise != Exercise.FAKE_GRAB:
 		if simulation.positions[MatchTypes.Side.LEFT].distance_to(simulation.rumal_position) <= simulation.tuning.grab_radius:
 			effective_intent = MatchTypes.PlayerIntent.new(human_intent.direction, true, human_intent.fake_grab_pressed)
 
-	var res: MatchTypes.RoundResult = simulation.step(effective_intent, cpu_intent)
+	var res: MatchTypes.RoundResult = simulation.step(effective_intent, cpu_intent, false)
 
 	match exercise:
 		Exercise.MOVE:
@@ -120,3 +121,5 @@ func step(human_intent: MatchTypes.PlayerIntent) -> void:
 		Exercise.FAKE_GRAB:
 			if simulation.fake_grab_ticks[MatchTypes.Side.LEFT] > 0 and simulation.carrier_side == MatchTypes.Side.NONE:
 				completed = true
+
+	failed = res != null and not completed
