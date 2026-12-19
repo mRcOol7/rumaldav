@@ -4,7 +4,9 @@
 
 # Builds and exports
 export/
-builds/
+builds/*
+!builds/.gdignore
+/android/
 *.apk
 *.aab
 *.pck

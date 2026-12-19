@@ -22,7 +22,7 @@ func _init() -> void:
 		_check_tex("res://rumal_art/ui/%s.tres" % ui)
 
 	for c in ["aarav", "kavya"]:
-		_check(CharacterAnimator.has_chatgpt_run_frames(c), "ChatGPT 8-frame run set ready for %s" % c)
+		_check(CharacterAnimator.has_chatgpt_v2_frames(c), "ChatGPT 8-frame run set ready for %s" % c)
 		var sf: SpriteFrames = CharacterAnimator.build_sprite_frames(c)
 		_check(sf.get_frame_count("run") == 8, "%s AnimatedSprite2D 'run' has 8 frames" % c)
 

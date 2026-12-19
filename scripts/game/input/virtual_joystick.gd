@@ -6,7 +6,7 @@ extends Control
 
 signal direction_changed(dir: Vector2)
 
-@export var max_radius: float = 68.0
+@export var max_radius: float = 98.0
 @export var deadzone_ratio: float = 0.12
 @export var sensitivity: float = 1.0
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 
 	if event is InputEventScreenTouch:

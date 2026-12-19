@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 6.1 - 19 December 2026
+
+- Replaced the blank blue startup field with the game logo on gold. Kept the full-width illustrated splash.
+- Enlarged profile, navigation, settings, modal dialogs, joystick, Grab and Fake. Added visible switch states, independent audio channels and master mute. Settings now reflect saved values. Back closes dialogs and exits practice.
+- A held touch requests one Grab at pickup range. Quick taps and countdown locking remain supported. Added practice feedback without changing physics, bot or animation assets.
+- Excluded build captures, debug previews and unused environment sources from Android exports. Restricted debug controls and playtest logging to debug builds. Added unsigned bundle preset and verification reports.
+- **PASS** for local tests. **WARNING** for release readiness. RD-04 pending human approval.
+
 All notable changes to the Rumal Daav project are documented here.
 
 ## [1.0.0-phase6-android-debug] - 2026-12-19

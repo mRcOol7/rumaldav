@@ -1,5 +1,25 @@
 # Device Test Report — Rumal Daav v1.0.0 (Debug)
 
+## Phase 6.1 - 19 December 2026
+
+Physical Motorola One Fusion+ on Android 11. These checks supersede earlier pending rows only where explicitly tested. [Performance and methods](DEVICE_PERFORMANCE_REPORT.md).
+
+| Check | Status | Evidence |
+|---|---|---|
+| Cold and hot startup | PASS | Cold 1262 ms on final installation. Hot 171 and 198 ms on earlier Phase 6.1 build. |
+| Warm startup | UNVERIFIED | Forced task recreation ended the process and did not return a WARM measurement. Normal cold launch succeeded afterwards. |
+| Crash and ANR | WARNING | No matching fatal exception, script error or ANR in sampled final logcat. Exit history included SIGNALED and USER REQUESTED during lifecycle testing. No claim of crash-free extended use. |
+| Display and touch | PASS | Inspected actual 2340x1080 launch, splash, profile, navigation and Settings controls. Joystick swipe moved player. Android instrumentation injected two simultaneous pointers and completed Grab with Auto off. |
+| Left-handed and Gujarati | PASS | Switched language and controls, inspected Gujarati title and Play, joystick on right and Grab/Fake on left. Restored previous selection. |
+| Android navigation | PASS | Back returned from practice and Settings. Background and foreground tested with Home and relaunch. |
+| Lock and resume | PASS | Dozing, keyguard shown, then keyguard cleared and game focused in same process 29715. Confirmed Home screenshot and restarted audio stream. |
+| Interruptions | WARNING | Notification shade expanded and collapsed, game regained focus. Real incoming call UNVERIFIED. |
+| Sound | PASS | Master icon showed OFF, channel switches changed saved values, automated bus checks passed. OpenSL ES stream started in foreground. Subjective loudness and real call audio focus UNVERIFIED. Restored pre-switch-test state with both channels enabled and master muted. |
+| Local data | PASS | Profile, settings, history and statistics matched before and after in-place final update. Kept the player's package installed. |
+| Rematches | PASS | Separate test package completed 20 accelerated matches on device. Normal-speed test was interrupted. Both temporary test packages removed. |
+
+Local screenshots under builds/audit include final/boot2.png, final/boot6.png, finalhome.png, muted.png, settingsfinal.png, phone/gu.png, phone/left.png, rd61both.png and rd61after.png. RD-04 is pending explicit human approval.
+
 **Date:** 19 December 2026  
 **Connected Device:** **`motorola one fusion+`** (`ZF62273TCG`)  
 **Android Version:** `11`  

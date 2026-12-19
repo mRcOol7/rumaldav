@@ -71,7 +71,7 @@ func get_exercise_title() -> String:
 		return "Caught! Tap Retry to try again"
 	match exercise:
 		Exercise.MOVE: return "1/5   Use the joystick to reach the green ring"
-		Exercise.GRAB: return "2/5   Move to the rumal and tap Grab"
+		Exercise.GRAB: return "2/5   Hold GRAB and run to the rumal"
 		Exercise.RETURN_HOME: return "3/5   Grab the rumal and run back left"
 		Exercise.CATCH: return "4/5   Chase and touch the runner"
 		Exercise.FAKE_GRAB: return "5/5   Tap Fake beside the rumal"

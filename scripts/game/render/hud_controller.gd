@@ -257,9 +257,10 @@ func _build_ui() -> void:
 	var rematch_pause_btn := _make_button("NEW MATCH")
 	rematch_pause_btn.pressed.connect(func(): rematch_requested.emit())
 	pause_vbox.add_child(rematch_pause_btn)
-	var dbg_toggle_btn := _make_button("TOGGLE DEBUG (F3)")
-	dbg_toggle_btn.pressed.connect(func(): debug_toggled.emit())
-	pause_vbox.add_child(dbg_toggle_btn)
+	if OS.is_debug_build():
+		var dbg_toggle_btn := _make_button("TOGGLE DEBUG (F3)")
+		dbg_toggle_btn.pressed.connect(func(): debug_toggled.emit())
+		pause_vbox.add_child(dbg_toggle_btn)
 	var practice_btn := _make_button("PRACTICE MODE")
 	practice_btn.icon = _load_icon("res://rumal_art/ui/tutorial.tres")
 	practice_btn.expand_icon = true

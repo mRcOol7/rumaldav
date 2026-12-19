@@ -7,7 +7,7 @@ extends Control
 signal grab_pressed()
 signal grab_released()
 
-@export var button_radius: float = 60.0
+@export var button_radius: float = 82.0
 @export var label_text: String = "GRAB"
 
 var _touch_index: int = -1
@@ -31,7 +31,7 @@ func set_visual_state(in_range: bool, cooldown_ratio: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 
 	if event is InputEventScreenTouch:
@@ -49,7 +49,7 @@ func _input(event: InputEvent) -> void:
 
 func _is_point_inside(global_pt: Vector2) -> bool:
 	var center: Vector2 = global_position + size * 0.5
-	return center.distance_to(global_pt) <= button_radius * 1.28
+	return center.distance_to(global_pt) <= button_radius + 13.0
 
 
 func is_held() -> bool:
@@ -74,12 +74,14 @@ func _draw() -> void:
 
 	# Outer glow when in grab range
 	if _in_range_highlight and _cooldown_ratio <= 0.0:
-		draw_arc(center, r + 6.0, 0.0, TAU, 48, Color(1.0, 0.90, 0.22, 0.92), 5.0)
+		draw_arc(center, r + 6.0, 0.0, TAU, 48, Color(0.24, 1.0, 0.44, 1), 5.0)
 
 	# Glossy blue body (matches reference image)
 	var body_col: Color
 	if _cooldown_ratio > 0.0:
 		body_col = Color(0.32, 0.38, 0.48, 0.85)
+	elif _in_range_highlight:
+		body_col = Color(0.02, 0.60, 0.38)
 	elif _is_pressed:
 		body_col = Color(0.04, 0.32, 0.78, 1.0)
 	else:
@@ -100,7 +102,7 @@ func _draw() -> void:
 	# Bold white label
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
-		var font_size: int = 26
+		var font_size: int = 34
 		var text_size: Vector2 = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 		var text_pos: Vector2 = center - Vector2(text_size.x * 0.5, -font_size * 0.33)
 		draw_string(font, text_pos + Vector2(0, 2), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.02, 0.12, 0.32, 0.75))

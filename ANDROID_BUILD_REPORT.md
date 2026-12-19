@@ -1,5 +1,11 @@
 # Android Build Report — Rumal Daav v1.0.0 (Debug)
 
+## Phase 6.1 - 19 December 2026
+
+**PASS** - This section supersedes older artifact sizes. Debug APK builds/android/RumalDaav-v1.0.0-debug.apk is 58,896,381 bytes. SHA-256 e191f37186f744d47c07680cac6e785d2ea1fe39ee3ab59ed3f97fa6b837ccf2. Signature v2/v3 verified. Target and compile SDK 36, minimum 24, ARM64, VIBRATE only. adb install -r returned Success. The four player JSON hashes matched across installation.
+
+**PASS** - [Unsigned AAB](AAB_READINESS_REPORT.md) 57,025,543 bytes. [Static alignment](ANDROID_16KB_COMPATIBILITY_REPORT.md) passed for debug, release libraries, universal APK and 87 default APKs. **FAIL** for production signing readiness, intentionally deferred. **UNVERIFIED** for 16 KB execution. No store upload.
+
 **Date:** 19 December 2026  
 **Output APK:** `builds/android/RumalDaav-v1.0.0-debug.apk`  
 **Status:** **BUILT, SIGNED, ALIGNED, VERIFIED & INSTALLED** on physical device `ZF62273TCG`.

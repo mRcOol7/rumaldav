@@ -7,7 +7,7 @@ extends Control
 
 signal fake_pressed()
 
-@export var button_radius: float = 36.0
+@export var button_radius: float = 54.0
 @export var label_text: String = "FAKE"
 @export var cooldown_seconds: float = 0.50
 
@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_visible_in_tree():
 		return
 
 	if event is InputEventScreenTouch:
@@ -49,7 +49,7 @@ func _input(event: InputEvent) -> void:
 
 func _is_point_inside(global_pt: Vector2) -> bool:
 	var center: Vector2 = global_position + size * 0.5
-	return center.distance_to(global_pt) <= button_radius * 1.32
+	return center.distance_to(global_pt) <= button_radius + 12.0
 
 
 func clear() -> void:
@@ -85,7 +85,7 @@ func _draw() -> void:
 
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
-		var font_size: int = 16
+		var font_size: int = 22
 		var text_size: Vector2 = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
 		var text_pos: Vector2 = center - Vector2(text_size.x * 0.5, -font_size * 0.34)
 		draw_string(font, text_pos + Vector2(0, 1.5), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.22, 0.12, 0.02, 0.65))

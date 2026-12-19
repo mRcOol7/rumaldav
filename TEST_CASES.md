@@ -1,5 +1,16 @@
 # Test Cases — Rumal Daav
 
+## Phase 6.1 - 19 December 2026
+
+| Scope | Status | Result |
+|---|---|---|
+| Headless regression | PASS | test_runner 16, assets 23, ChatGPT v2 25, phase4 7, phase5 9, practice 13, rumal_art 37, pack 14 and mobile 14. Updated the stale run-frame test to call the v2 validator. Expected corrupt JSON fixture logged parse diagnostics and recovered from backup. |
+| Replay and simulation | PASS | T09 and RD-05 exact replay, 200 seeded soak matches, balance and strategy benchmarks completed. |
+| Rendered desktop | PASS | tests/verify_layout.gd checked seven requested resolutions, six playgrounds, edges, Home and Settings button bounds and overlap, both control layouts. Waits for asynchronous resize before checking actual frame size. |
+| Input regression | PASS | tests/verify_mobile.gd verified master and bus mute, simultaneous pointers, quick taps, held approach and countdown lock for both hands. |
+| Android | PASS | Injected two pointers on Motorola during Practice 2 with Auto off. Verified movement and pickup completion. See DEVICE_TEST_REPORT.md. |
+| Manual acceptance | UNVERIFIED | RD-04 pending explicit human approval. Real call interruption, 16 KB runtime and production delivery remain open. |
+
 Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 
 | ID | Scenario | Verification Status | Method / Notes |

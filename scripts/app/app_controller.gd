@@ -80,6 +80,7 @@ func _ready() -> void:
 	menu_shell.character_changed.connect(_on_character_selected)
 	menu_shell.difficulty_changed.connect(_on_menu_difficulty_changed)
 	menu_shell.settings_changed.connect(_apply_settings)
+	menu_shell.settings_changed.connect(func(): audio.play_sfx("ui_click"))
 	menu_shell.returned_home.connect(_on_home_requested)
 
 	_apply_character_selection()
@@ -146,28 +147,18 @@ func _apply_settings() -> void:
 func _apply_control_layout(left_handed: bool) -> void:
 	if virtual_joystick == null or grab_button == null or fake_button == null:
 		return
-	if not left_handed:
-		# Standard: Joystick bottom-left, GRAB bottom-right, FAKE above-left of GRAB
-		virtual_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		virtual_joystick.offset_left = 34.0
-		virtual_joystick.offset_right = 214.0
-		grab_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		grab_button.offset_left = -188.0
-		grab_button.offset_right = -48.0
-		fake_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		fake_button.offset_left = -282.0
-		fake_button.offset_right = -186.0
-	else:
-		# Left-handed mirror: Joystick bottom-right, GRAB bottom-left, FAKE above-right of GRAB
-		virtual_joystick.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		virtual_joystick.offset_left = -214.0
-		virtual_joystick.offset_right = -34.0
-		grab_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		grab_button.offset_left = 48.0
-		grab_button.offset_right = 188.0
-		fake_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		fake_button.offset_left = 186.0
-		fake_button.offset_right = 282.0
+	_place_pad(virtual_joystick, left_handed, Vector2(152, 158), 240)
+	_place_pad(grab_button, not left_handed, Vector2(134, 142), 188)
+	_place_pad(fake_button, not left_handed, Vector2(290, 240), 128)
+
+
+func _place_pad(pad: Control, right: bool, inset: Vector2, diameter: float) -> void:
+	pad.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if right else Control.PRESET_BOTTOM_LEFT)
+	var center := Vector2(-inset.x if right else inset.x, -inset.y)
+	pad.offset_left = center.x - diameter / 2
+	pad.offset_right = center.x + diameter / 2
+	pad.offset_top = center.y - diameter / 2
+	pad.offset_bottom = center.y + diameter / 2
 
 
 func _diff_name_to_enum(dname: String) -> int:
@@ -198,10 +189,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _in_gameplay:
+		if practice_ctrl.active:
+			_on_home_requested()
+		elif _in_gameplay:
 			_on_pause_toggled()
-		else:
-			menu_shell.go_back()
+		elif not menu_shell.go_back():
+			get_tree().quit()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if _in_gameplay and not practice_ctrl.active and not match_ctrl.is_paused and match_ctrl.phase != MatchTypes.MatchPhase.MATCH_RESULT:
 			match_ctrl.set_paused(true)
@@ -215,7 +208,15 @@ func _physics_process(_delta: float) -> void:
 	if practice_ctrl.active:
 		var psnap: MatchTypes.SimulationSnapshot = practice_ctrl.simulation.get_snapshot()
 		var p_intent: MatchTypes.PlayerIntent = human_input.get_intent(psnap, MatchTypes.Side.LEFT)
+		var running := not practice_ctrl.completed and not practice_ctrl.failed
 		practice_ctrl.step(p_intent)
+		if running and psnap.carrier_side == MatchTypes.Side.NONE:
+			if practice_ctrl.simulation.carrier_side == MatchTypes.Side.LEFT:
+				audio.play_sfx("rumal_grab")
+				runner_a_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
+			elif p_intent.grab_pressed:
+				audio.play_sfx("grab_miss")
+				hud.show_toast("Move closer or hold GRAB", 0.9)
 		return
 
 	if match_ctrl.is_paused:
@@ -259,6 +260,8 @@ func _sync_views(delta: float) -> void:
 		arena_renderer.update_snapshot(psnap, delta)
 		var pa: MatchTypes.RunnerSnapshot = psnap.get_runner(MatchTypes.Side.LEFT)
 		var pb: MatchTypes.RunnerSnapshot = psnap.get_runner(MatchTypes.Side.RIGHT)
+		grab_button.set_visual_state(pa.in_grab_range and pa.miss_cooldown_ticks == 0,
+			float(pa.miss_cooldown_ticks) / GameConfig.MISS_COOLDOWN_TICKS)
 		runner_a_view.apply_snapshot(pa, psnap.carrier_side, psnap.tag_eligible, delta)
 		runner_b_view.apply_snapshot(pb, psnap.carrier_side, psnap.tag_eligible, delta)
 		var p_hand: Vector2 = Vector2.ZERO
@@ -304,7 +307,7 @@ func _sync_views(delta: float) -> void:
 		_match_misses += 1
 		audio.play_sfx("grab_miss")
 		playtest_stats.record_missed_grab()
-		hud.show_toast("MISS!", 0.55)
+		hud.show_toast("Move closer or hold GRAB", 0.9)
 	_last_human_cd = cur_cd
 
 	arena_renderer.set_side_a(side_a)
@@ -473,7 +476,8 @@ func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
 		false
 	)
 	playtest_stats.save_local_report()
-	print("[PlaytestStats] %s" % JSON.stringify(playtest_stats.to_dict()))
+	if OS.is_debug_build():
+		print("[PlaytestStats] %s" % JSON.stringify(playtest_stats.to_dict()))
 	if summary.winner_participant_id == MatchController.PARTICIPANT_A_ID:
 		audio.play_sfx("match_win", 500)
 		audio.vibrate(120)
@@ -518,6 +522,8 @@ func _on_difficulty_selected(diff: int) -> void:
 
 
 func _on_debug_toggled() -> void:
+	if not OS.is_debug_build():
+		return
 	_debug_visible = not _debug_visible
 	arena_renderer.set_debug_visible(_debug_visible)
 

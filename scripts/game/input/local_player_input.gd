@@ -57,7 +57,7 @@ func on_contest_started() -> void:
 	_keyboard_grab_prev = kb_held
 
 
-func get_intent(_snapshot: MatchTypes.SimulationSnapshot, _my_side: int) -> MatchTypes.PlayerIntent:
+func get_intent(snapshot: MatchTypes.SimulationSnapshot, my_side: int) -> MatchTypes.PlayerIntent:
 	var kb_dir: Vector2 = Vector2.ZERO
 	if Input.is_action_pressed("move_left"):
 		kb_dir.x -= 1.0
@@ -84,10 +84,17 @@ func get_intent(_snapshot: MatchTypes.SimulationSnapshot, _my_side: int) -> Matc
 		if kb_grab_now and not _keyboard_grab_prev:
 			grab_fire = true
 		elif _pending_grab:
-			grab_fire = true
+			# A held finger queues one attempt as the runner reaches the rumal.
+			# A quick tap still resolves on release, including normal misses.
+			var runner := snapshot.get_runner(my_side) if snapshot != null else null
+			if snapshot != null and snapshot.carrier_side != MatchTypes.Side.NONE:
+				_pending_grab = false
+			else:
+				grab_fire = not touch_held or runner == null or (runner.in_grab_range and runner.miss_cooldown_ticks == 0)
 
 	_keyboard_grab_prev = kb_grab_now
-	_pending_grab = false
+	if grab_fire:
+		_pending_grab = false
 
 	var kb_fake_now: bool = Input.is_physical_key_pressed(KEY_F) or Input.is_physical_key_pressed(KEY_SHIFT)
 	var fake_fire: bool = (kb_fake_now and not _keyboard_fake_prev) or _pending_fake
