@@ -105,14 +105,16 @@ func _sync_views(delta: float) -> void:
 	var side_a: int = match_ctrl.get_side_for_participant(MatchController.PARTICIPANT_A_ID)
 	var side_b: int = MatchTypes.opposite_side(side_a)
 
-	# Detect fresh pickup for crisp visual feedback
+	# Detect fresh pickup for crisp visual feedback & grab animation
 	if _last_carrier_side == MatchTypes.Side.NONE and snap.carrier_side != MatchTypes.Side.NONE:
 		rumal_view.trigger_pickup_pop()
 		if snap.carrier_side == side_a:
+			runner_a_view.trigger_anim_override("grab", 0.20)
 			runner_a_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_BLUE_TEAM, 0.14)
 			hud.show_toast("RUN HOME!", 1.25)
 		else:
+			runner_b_view.trigger_anim_override("grab", 0.20)
 			runner_b_view.trigger_burst(GameConfig.COLOR_GRAB_READY)
 			arena_renderer.trigger_flash(GameConfig.COLOR_GOLD_TEAM, 0.14)
 			hud.show_toast("TAG THE CPU!", 1.25)
@@ -145,6 +147,8 @@ func _sync_views(delta: float) -> void:
 func _on_round_started(_round_number: int, _side_a: int) -> void:
 	hud.hide_round_result()
 	hud.hide_match_result()
+	runner_a_view.clear_anim_override()
+	runner_b_view.clear_anim_override()
 	_last_carrier_side = MatchTypes.Side.NONE
 	bot_input.reset()
 	human_input.lock_held_grab_until_release()
@@ -162,20 +166,34 @@ func _on_round_ended(result: MatchTypes.RoundResult, score_a: int, score_b: int)
 	if result.reason == MatchTypes.RoundReason.TAG:
 		arena_renderer.trigger_flash(GameConfig.COLOR_TAG_ALERT, 0.24)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
+			runner_a_view.trigger_anim_override("tag", 1.8)
+			runner_b_view.trigger_anim_override("defeat", 1.8)
 			runner_a_view.trigger_burst(GameConfig.COLOR_TAG_ALERT)
 		else:
+			runner_b_view.trigger_anim_override("tag", 1.8)
+			runner_a_view.trigger_anim_override("defeat", 1.8)
 			runner_b_view.trigger_burst(GameConfig.COLOR_TAG_ALERT)
 	elif result.reason == MatchTypes.RoundReason.ESCAPE:
 		var win_col: Color = GameConfig.COLOR_BLUE_TEAM if result.winning_participant_id == MatchController.PARTICIPANT_A_ID else GameConfig.COLOR_GOLD_TEAM
 		arena_renderer.trigger_flash(win_col, 0.22)
 		if result.winning_participant_id == MatchController.PARTICIPANT_A_ID:
+			runner_a_view.trigger_anim_override("victory", 1.8)
+			runner_b_view.trigger_anim_override("defeat", 1.8)
 			runner_a_view.trigger_burst(GameConfig.COLOR_BLUE_TEAM)
 		else:
+			runner_b_view.trigger_anim_override("victory", 1.8)
+			runner_a_view.trigger_anim_override("defeat", 1.8)
 			runner_b_view.trigger_burst(GameConfig.COLOR_GOLD_TEAM)
 	hud.show_round_result(result, score_a, score_b)
 
 
 func _on_match_ended(summary: MatchTypes.MatchSummary) -> void:
+	if summary.winner_participant_id == MatchController.PARTICIPANT_A_ID:
+		runner_a_view.trigger_anim_override("victory", 99.0)
+		runner_b_view.trigger_anim_override("defeat", 99.0)
+	elif summary.winner_participant_id == MatchController.PARTICIPANT_B_ID:
+		runner_b_view.trigger_anim_override("victory", 99.0)
+		runner_a_view.trigger_anim_override("defeat", 99.0)
 	storage.record_match_summary(summary, MatchController.PARTICIPANT_A_ID)
 	hud.show_match_result(summary)
 

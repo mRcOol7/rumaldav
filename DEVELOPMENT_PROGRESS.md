@@ -19,7 +19,7 @@ Legend:
 | `[~]` | RD-06 | Add multitouch and lifecycle handling | `ThumbJoystick`, glossy blue `GrabButton`, and pause/resume lifecycle implemented. `export_presets.cfg` and [ANDROID_TEST_CHECKLIST.md](ANDROID_TEST_CHECKLIST.md) prepared; physical Android test pending export templates (`1.29 GB`). |
 | `[~]` | RD-07 | Add bot decisions | Upgraded `BotFSM` (feints, retreat-bait, stalk-wait, mistake punish, predictive interception, anti-repetition cooldowns). 200-match soak passed. Human feel validation pending. |
 | `[ ]` | RD-08 | Build tutorial, results and saves | `SettingsStore` atomic JSON persistence stub and match result overlay exist; Home menu, Tutorial (`F02`), Stats (`F07`), and Settings UI (`F08`) pending. |
-| `[ ]` | RD-09 | Polish and localise | Starter EN/GU `translations.json` created; runtime switching, Gujarati font bundling, audio/haptics and final 2.5D character sprites deferred until after RD-04. |
+| `[ ]` | RD-09 | Polish and localise | **Phase 3 visual production integrated:** 2.5D playground layers (`ground_sand`, `school_facade`, `neem_tree`, `school_bench`), patterned scarlet `rumal.png`, and `AnimatedSprite2D` + `SpriteFrames` for **Aarav** & **Kavya** (all 8 states wired, 23/23 asset checks passing). Runtime EN/GU switching, Gujarati font, audio/haptics, and full 8-frame stride expansions still pending. |
 | `[ ]` | RD-10 | Test, sign and distribute | Release signing keystore, Play Console submission, and full device regression pending. |
 
 ## Environment Status (19 Dec 2026)

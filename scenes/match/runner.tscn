@@ -5,5 +5,7 @@
 [node name="Runner" type="Node2D"]
 script = ExtResource("1_runner")
 
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+
 [node name="HandAnchor" type="Marker2D" parent="."]
-position = Vector2(18, -4)
+position = Vector2(26, -48)

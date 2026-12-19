@@ -2,6 +2,26 @@
 
 All notable changes to the Rumal Daav project are documented here.
 
+## [0.3.0-phase3-visuals] - 2026-12-19
+
+### Added
+- Git checkpoint tagged `phase-2-checkpoint` (`3e6e194`) before starting Phase 3.
+- Original modular 2.5D cartoon art assets generated via Nano Banana (`image-generator`) and processed via pure-Godot [tools/process_assets.gd](tools/process_assets.gd):
+  - `assets/art/environment/ground_sand.jpg` — sunlit packed sandy court texture (no lines/characters).
+  - `assets/art/environment/school_facade.jpg` — traditional Indian school building & veranda backdrop strip.
+  - `assets/art/environment/neem_tree.png` — transparent neem tree & red-white stone planter (`492×512`).
+  - `assets/art/environment/school_bench.png` — transparent concrete bench with backpacks & water bottles (`512×357`).
+  - `assets/art/ui/rumal.png` — transparent scarlet red cotton handkerchief with white paisley border (`256×192`).
+  - `assets/art/characters/aarav/*.png` & `assets/art/characters/kavya/*.png` — 9 transparent `256×256` frames each anchored to a common bottom-center ground pivot between the feet (`idle`, `run_1`, `run_2`, `grab`, `fake_grab`, `carry`, `tag`, `victory`, `defeat`).
+- `CharacterAnimator` (`scripts/game/render/character_animator.gd`) assembling `SpriteFrames` for all 8 required states (`idle`, `run`, `grab`, `fake_grab`, `carry`, `tag`, `victory`, `defeat`).
+- `AnimatedSprite2D` integrated into `RunnerView` (`scenes/match/runner.tscn`) with `flip_h` directional mirroring, subtle run lean/squash/stretch, dynamic `HandAnchor` rumal attachment, Y-sorted `ArenaRoot`, and round/match outcome animation triggers.
+- `ASSET_GENERATION_PROMPTS.md` documenting prompts, dimensions, background keys, and future multi-frame expansion targets.
+- `tests/verify_assets.gd` verifying **23/23** textures & `SpriteFrames` animations.
+
+### Known Art Gaps (Honest Reporting)
+- Due to image-generation quota limit (`HTTP 429 RESOURCE_EXHAUSTED`, resets in ~5h), the secondary `run_2` frame for both Aarav and Kavya currently mirrors a similar stride to `run_1` instead of a full opposite-leg stride. Replacement prompts are documented in `ASSET_GENERATION_PROMPTS.md`.
+- Multi-frame authored animation loops (4–8 frames per clip) are documented as future polish; Phase 3 uses crisp key poses enhanced with squash/stretch, lean, and bob.
+
 ## [0.2.0-phase2-refinement] - 2026-12-19
 
 ### Added
