@@ -53,3 +53,18 @@ Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 ## Phase 7.0 update
 
 Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).
+
+## Phase 7.1 — Offline Group Multiplayer (`tests/verify_group_multiplayer.gd`)
+| ID | Case | Result |
+|---|---|---|
+| GM-01 | `2v2` / `3v3` / `4v4` / `5v5` complete all `team_size × cycles` rounds with equal turns | `[x]` PASS |
+| GM-02 | Odd count (7 humans in `4v4`) auto-balances `4/3` & fills 1 bot; duplicate names keep unique `participant_id` | `[x]` PASS |
+| GM-03 | Ready reset on rule change & team switch locked during match | `[x]` PASS |
+| GM-04 | Number queue uniqueness & no cross-cycle repeat across 10 shuffles | `[x]` PASS |
+| GM-05 | Simultaneous grab tie & retry cooldown | `[x]` PASS |
+| GM-06 | Tied regulation triggers Sudden Death; 3 timeouts end in `0–0` draw | `[x]` PASS |
+| GM-07 | Waiting disconnect does not pause duel; active disconnect pauses 15s & bot substitutes | `[x]` PASS |
+| GM-08 | Spectator emoji reactions rate-limited (`1500 ms`) | `[x]` PASS |
+| GM-09 | Awards handle ties & exclude bots; atomic `user://group_matches/` rejects duplicates | `[x]` PASS |
+| GM-10 | ENet loopback PIN join, synced `#number`, `164 B` frame, inactive input rejection, safe host exit | `[x]` PASS |
+| GM-11 | Physical 4–10 phone Wi-Fi/hotspot playtest | `[ ]` Pending real devices |

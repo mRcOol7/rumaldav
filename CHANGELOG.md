@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0-phase7.1-group-multiplayer] - 2026-12-20
+
+### Added
+- Full offline **Group Multiplayer (2v2, 3v3 default, 4v4, 5v5)** over local Wi-Fi/hotspot (`scripts/lan/group_session.gd`, `scripts/lan/group_screen.gd`, ports `37673`/`37674`, protocol `RD7G/1.0/1`).
+- Configurable round duration (`10/15/20/30 s`), auto-balancing, bot filling/clearing, spectator emoji reactions (`1500 ms` rate limit), unique `participant_id`, manual team switching, ready reset on rule change, team lock at start, QR display & Android `RoomScanner` (`RD7G:`), shuffled no-repeat number calling, upcoming turn & ping HUD, active-vs-waiting disconnect handling (15s active grace + bot substitution), sudden death (max 3 attempts), full individual stats, tied-aware human-only awards, and atomic `user://group_matches/` JSON persistence with `.bak` backup & duplicate prevention.
+- Automated verification suite [verify_group_multiplayer.gd](tests/verify_group_multiplayer.gd) (**58 passed, 0 failed**) and real network/simulation benchmark [bench_group_network.gd](tests/bench_group_network.gd) (**164 B frame, ~20.3 Hz, ~21 µs/tick, 100% score parity under 20–200 ms / 1–10% loss**).
+- Built and installed **`builds/android/RumalDaav-v1.2.0-debug.apk`** (`100.52 MB`, `versionCode=3`, `versionName="1.2.0"`) in-place on `motorola one fusion+` (`ZF62273TCG`).
+- Added `GROUP_MULTIPLAYER_ARCHITECTURE.md`, `GROUP_MULTIPLAYER_PROTOCOL.md`, `GROUP_MULTIPLAYER_TEST_REPORT.md`, `GROUP_MULTIPLAYER_USER_GUIDE.md`, `NETWORK_PERFORMANCE_REPORT.md`, and `PHASE7_1_MISSING_ASSETS.md`.
+
 ## Phase 6.1 - 19 December 2026
 
 - Replaced the blank blue startup field with the game logo on gold. Kept the full-width illustrated splash.

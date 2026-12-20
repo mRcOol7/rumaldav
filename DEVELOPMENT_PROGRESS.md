@@ -1,5 +1,13 @@
 # Development Progress — Rumal Daav
 
+## Phase 7.1 — Offline Group Multiplayer (`[~]` Implemented & Headless-Verified; Physical Multi-Device Pending)
+- Expanded `scripts/lan/group_session.gd` (`class_name GroupSession`) and `scripts/lan/group_screen.gd` for traditional **2v2, 3v3 (default), 4v4, and 5v5** local Wi-Fi/hotspot play (`PORT = 37673`, `DISCOVERY = 37674`, `VERSION = "RD7G/1.0/1"`).
+- Features: configurable round duration (10/15/20/30s), auto-balance, allow bots, spectator reactions, unique `participant_id`, manual team switch, ready reset on rule change, team lock at start, QR display + Android `RoomScanner` (`RD7G:`), shuffled no-repeat cycle queue, upcoming turn display, ping indicator, strict host-side rejection of waiting-player inputs, non-interrupting waiting disconnects, 15s active-player disconnect grace + bot substitution, sudden death (max 3 attempts), rate-limited emoji cheers (`1500 ms`), full individual stats, tied-aware human-only awards (`MVP`, `Best Escaper`, `Best Catcher`, `Fastest Escape`, `Longest Streak`), and atomic `user://group_matches/` persistence with `.bak` backup & duplicate rejection.
+- **Verification:** `tests/verify_group_multiplayer.gd` **58/58 passed**; `tests/bench_group_network.gd` **164 B frame, ~20.3 Hz, ~21 µs/tick, 100% score parity at 20–200 ms / 1–10% loss**; regressions (`test_runner.gd` 16/16, `verify_phase4.gd` 7/7, `verify_phase5.gd` 9/9, `verify_chatgpt_v2.gd` 25/25, `verify_practice.gd` 13/13) all pass.
+- **Android Build:** `builds/android/RumalDaav-v1.2.0-debug.apk` (`100.52 MB`, `versionCode=3`, `versionName="1.2.0"`) installed via `adb install -r` on `ZF62273TCG` (Motorola One Fusion+).
+- **Docs added:** `GROUP_MULTIPLAYER_ARCHITECTURE.md`, `GROUP_MULTIPLAYER_PROTOCOL.md`, `GROUP_MULTIPLAYER_TEST_REPORT.md`, `GROUP_MULTIPLAYER_USER_GUIDE.md`, `NETWORK_PERFORMANCE_REPORT.md`, `PHASE7_1_MISSING_ASSETS.md`.
+- **Remaining:** Physical 4–10 phone Wi-Fi/hotspot playtest and **RD-04** human gameplay validation (still `[ ]` Pending user approval).
+
 ## Phase 6.1 - 19 December 2026
 
 **PASS** for the local Android debug build, in-place Motorola install, APK and bundle alignment checks, unsigned bundle validation and mobile regression suite. **WARNING** for release readiness. RD-04 remains pending explicit human approval. No new services or multiplayer work.

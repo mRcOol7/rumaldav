@@ -44,10 +44,13 @@ var _round_pickup_tick: int = 0
 
 
 var lan := preload("res://scripts/lan/lan_screen.gd").new()
+var group := preload("res://scripts/lan/group_screen.gd").new()
 
 func _ready() -> void:
 	add_child(lan)
 	lan.setup(self)
+	add_child(group)
+	group.setup(self)
 	menu_shell.local_requested.connect(lan.open)
 	data_store.load_all()
 	if OS.has_feature("android"):
@@ -108,7 +111,7 @@ func _layout_viewport() -> void:
 			safe = pixels.intersection(bounds)
 			safe.position *= view.size / bounds.size
 			safe.size *= view.size / bounds.size
-	for control: Control in [$TouchControls/Root, hud.root, menu_shell.content, lan.safe_root]:
+	for control: Control in [$TouchControls/Root, hud.root, menu_shell.content, lan.safe_root, group.safe_root]:
 		control.offset_left = safe.position.x
 		control.offset_top = safe.position.y
 		control.offset_right = safe.end.x - view.end.x
@@ -180,6 +183,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			lan.back()
 			get_viewport().set_input_as_handled()
 		return
+	if group.visible:
+		if event.is_action_pressed("pause"):
+			group.back()
+			get_viewport().set_input_as_handled()
+		return
 	if not _in_gameplay:
 		if event.is_action_pressed("pause"):
 			menu_shell.go_back()
@@ -201,6 +209,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if lan.visible:
 			lan.back()
+			return
+		if group.visible:
+			group.back()
 			return
 		if practice_ctrl.active:
 			_on_home_requested()

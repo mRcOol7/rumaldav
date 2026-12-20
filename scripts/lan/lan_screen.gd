@@ -124,8 +124,11 @@ func _home(message := "") -> void:
 	_page("home",t("Local Multiplayer","સ્થાનિક મલ્ટિપ્લેયર"))
 	_label(box,t("Connect both phones to the same Wi-Fi or hotspot","બંને ફોન એક જ Wi-Fi કે હોટસ્પોટ પર જોડો"))
 	var row := _row(box)
-	_button(row,t("Create room","રૂમ બનાવો"),_create,true,300)
-	_button(row,t("Join room","રૂમમાં જોડાઓ"),_join,false,300)
+	_button(row,t("Create room","રૂમ બનાવો"),_create,true,240)
+	_button(row,t("Join room","રૂમમાં જોડાઓ"),_join,false,240)
+	_button(row,t("Group (2v2–5v5)","ગ્રુપ (2v2–5v5)"),func():
+		hide()
+		app.group.open(),false,260)
 	if message != "":
 		_label(box,message,23,GOLD)
 	elif Net.addresses().is_empty():

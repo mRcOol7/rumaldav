@@ -3,10 +3,11 @@
 Offline-first 1v1 playground handkerchief chase duel built with **Godot 4.8** (`gl_compatibility` renderer), **GDScript**, and local JSON persistence.  
 Master specification: [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md) (Draft 1.2).
 
-**Current milestone:** **Phase 6.1 complete — checkpointed at `phase-7-start-checkpoint` (`94da6f6`).**  
-- **PASS** for local headless & rendered tests, Android debug APK build, in-place install on `motorola one fusion+` (`ZF62273TCG`, Android 11), alignment checks, and unsigned AAB validation.  
-- **WARNING** for production release readiness (release signing keystore, 16 KB runtime check, real call-interruption test, and Play Console delivery remain open).  
-- **RD-04** remains pending explicit human playtest approval.
+**Current milestone:** **Phase 7.1 — Offline Group Multiplayer (2v2–5v5, default 3v3) implemented & headless-verified.**  
+- **Android APK:** `builds/android/RumalDaav-v1.2.0-debug.apk` (`100.52 MB`, `versionCode=3`, `versionName="1.2.0"`) installed via `adb install -r` on `motorola one fusion+` (`ZF62273TCG`).  
+- **PASS** for Phase 7.1 group multiplayer tests (**58/58**), network benchmark (**164 B frame, ~20.3 Hz, 100% score parity at 20–200 ms / 1–10% loss**), and core regressions (`test_runner.gd` 16/16, `verify_phase4.gd` 7/7, `verify_phase5.gd` 9/9, `verify_chatgpt_v2.gd` 25/25, `verify_practice.gd` 13/13).  
+- **Pending:** Physical 4–10 phone Wi-Fi/hotspot playtest, **RD-04** human approval, and production signing/Play Console release checks.  
+- **Group Docs:** [Architecture](GROUP_MULTIPLAYER_ARCHITECTURE.md) • [Protocol](GROUP_MULTIPLAYER_PROTOCOL.md) • [Test Report](GROUP_MULTIPLAYER_TEST_REPORT.md) • [User Guide](GROUP_MULTIPLAYER_USER_GUIDE.md) • [Network Benchmark](NETWORK_PERFORMANCE_REPORT.md) • [Missing Assets](PHASE7_1_MISSING_ASSETS.md).
 
 ## Features
 
