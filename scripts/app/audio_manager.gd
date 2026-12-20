@@ -20,6 +20,7 @@ const SFX_PATHS: Dictionary = {
 	"tag_pop": "res://assets/audio/sfx/tag_pop.ogg",
 	"escape_cheer": "res://assets/audio/sfx/escape_cheer.ogg",
 	"match_win": "res://assets/audio/sfx/match_win.ogg",
+	"number_call": "res://assets/audio/sfx_number_call.ogg",
 }
 const MUSIC_PATH: String = "res://assets/audio/music/playground_bgm.ogg"
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1-phase7.2-reliability-polish] - 2026-12-20
+
+### Added & Changed
+- Installed supplied Phase 7.1 assets (`assets/ui/team_badge_blue.png`, `assets/ui/team_badge_gold.png`, `assets/ui/award_trophy_mvp.png`, `assets/audio/sfx_number_call.ogg`).
+- Integrated dynamic Blue/Gold jersey badges (white-on-blue, dark-navy-on-gold, bound to `participant_id`) into lobby roster, announcement banner, and spectator strip; added MVP trophy (handles ties & zero eligible human scorers); registered `"number_call"` SFX deduplicated per `match_id|phase|round_id`.
+- Hardened `GroupSession._substitute_bot()` to expire old reconnect tickets and erase queued peer inputs on seat reassignment.
+- Resolved `verify_lan.gd` via two-process execution (`-- host quick` / `-- guest quick` → **PASS**); added [verify_phase7_2.gd](tests/verify_phase7_2.gd) (**25/25 passed**, real 4/6/8/10 ENet loopback peers, post-warmup memory `+106,052 B`); updated `verify_phase5.gd` to expect 8 SFX cues (**9/9 passed**).
+- Documented exact APK size attribution (`56.17 MB` → `100.60 MB`: `+44.06 MB` uncompressed 16 KB-aligned `libgodot_android.so` via Gradle build for ZXing + SDK 36) in [ANDROID_BUILD_REPORT.md](ANDROID_BUILD_REPORT.md).
+- Built, 16 KB-verified, and installed **`builds/android/RumalDaav-v1.2.1-debug.apk`** (`105,489,398 B`, `versionCode=4`, `versionName="1.2.1"`) in-place on `ZF62273TCG`.
+
 ## [1.2.0-phase7.1-group-multiplayer] - 2026-12-20
 
 ### Added

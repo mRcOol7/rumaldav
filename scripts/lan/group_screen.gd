@@ -7,6 +7,10 @@ const GroupNet = preload("res://scripts/lan/group_session.gd")
 const QR = preload("res://scripts/lan/room_qr.gd")
 const GOLD := Color("#ffcf40")
 const BLUE := Color("#64ceff")
+const NAVY := Color("#081d4a")
+const BADGE_BLUE_PATH := "res://assets/ui/team_badge_blue.png"
+const BADGE_GOLD_PATH := "res://assets/ui/team_badge_gold.png"
+const TROPHY_MVP_PATH := "res://assets/ui/award_trophy_mvp.png"
 
 var app
 var net := GroupNet.new()
@@ -29,6 +33,11 @@ var spectators_layer: Control
 var reactions_bar: HBoxContainer
 var cheers_layer: Control
 var ping_label: Label
+var call_badge_row: HBoxContainer
+var _last_call_sfx_key := ""
+var _tex_badge_blue: Texture2D
+var _tex_badge_gold: Texture2D
+var _tex_trophy_mvp: Texture2D
 var previous_cd := 0
 var scanner
 var scanning := false
@@ -48,6 +57,45 @@ func setup(owner_app) -> void:
 	net.failed.connect(_error)
 	net.event.connect(_event)
 	get_tree().on_request_permissions_result.connect(_permission)
+	if ResourceLoader.exists(BADGE_BLUE_PATH):
+		_tex_badge_blue = load(BADGE_BLUE_PATH) as Texture2D
+	if ResourceLoader.exists(BADGE_GOLD_PATH):
+		_tex_badge_gold = load(BADGE_GOLD_PATH) as Texture2D
+	if ResourceLoader.exists(TROPHY_MVP_PATH):
+		_tex_trophy_mvp = load(TROPHY_MVP_PATH) as Texture2D
+
+func _make_team_badge(team: int, number: int, size_px := 36, pid := "") -> Control:
+	var wrap := Control.new()
+	wrap.custom_minimum_size = Vector2(size_px, size_px)
+	wrap.size = Vector2(size_px, size_px)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.set_meta("participant_id", pid)
+	var tex := _tex_badge_blue if team == 0 else _tex_badge_gold
+	if tex != null:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.add_child(icon)
+	var num := Label.new()
+	num.text = str(number)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	num.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	num.add_theme_font_override("font", UIThemeHelper.get_gujarati_bold())
+	num.add_theme_font_size_override("font_size", maxi(13, int(round(size_px * 0.44))))
+	num.add_theme_color_override("font_color", Color.WHITE if team == 0 else NAVY)
+	if team == 0:
+		num.add_theme_color_override("font_outline_color", Color("#041538"))
+		num.add_theme_constant_override("outline_size", 2)
+	else:
+		num.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.78, 0.85))
+		num.add_theme_constant_override("outline_size", 1)
+	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(num)
+	return wrap
 
 func t(en: String, gj: String) -> String:
 	return gj if gu else en
@@ -326,7 +374,7 @@ func _lobby() -> void:
 
 	for team in range(2):
 		var col := VBoxContainer.new()
-		col.custom_minimum_size.x = 310
+		col.custom_minimum_size.x = 320
 		col.add_theme_constant_override("separation", 5)
 		main_row.add_child(col)
 		_label(col, t("TEAM BLUE", "ટીમ વાદળી") if team == 0 else t("TEAM GOLD", "ટીમ સોનેરી"), 22, BLUE if team == 0 else GOLD)
@@ -335,9 +383,15 @@ func _lobby() -> void:
 				continue
 			var pid := int(s["peer_id"])
 			var sname := str(s["name"]) if pid != -2 else t("(empty)", "(ખાલી)")
-			var badge := " [BOT]" if bool(s["is_bot"]) else (" [READY]" if bool(s["ready"]) else (" [DC]" if pid > 0 and not bool(s["connected"]) else ""))
+			var badge_txt := " [BOT]" if bool(s["is_bot"]) else (" [READY]" if bool(s["ready"]) else (" [DC]" if pid > 0 and not bool(s["connected"]) else ""))
 			var row_col := Color.WHITE if pid != -2 else Color(0.68, 0.75, 0.88)
-			_label(col, "#%d  %s%s" % [int(s["number"]), sname, badge], 18, row_col)
+			var slot_row := HBoxContainer.new()
+			slot_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+			slot_row.add_theme_constant_override("separation", 8)
+			col.add_child(slot_row)
+			slot_row.add_child(_make_team_badge(team, int(s["number"]), 32, str(s.get("participant_id", ""))))
+			var nl := _label(slot_row, "%s%s" % [sname, badge_txt], 17, row_col)
+			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 	var actions := _row(box, 10)
 	_button(actions, t("Close Room", "રૂમ બંધ") if net.host else t("Leave", "બહાર"), back, false, 140, 48)
@@ -354,6 +408,7 @@ func _lobby() -> void:
 func _play() -> void:
 	_clear("play")
 	previous_cd = 0
+	_last_call_sfx_key = ""
 	app.runner_a_view.set_participant("aarav")
 	app.runner_b_view.set_participant("kavya")
 	app.arena_renderer.set_player_is_blue(true)
@@ -385,13 +440,24 @@ func _play() -> void:
 	_button(row, t("Leave", "બહાર"), back, false, 110, 44)
 
 	# Big number announcement banner
-	call_banner = _label(safe_root, "", 50, GOLD)
+	call_banner = _label(safe_root, "", 46, GOLD)
 	call_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	call_banner.offset_left = -360
 	call_banner.offset_right = 360
-	call_banner.offset_top = -64
-	call_banner.offset_bottom = 64
+	call_banner.offset_top = -54
+	call_banner.offset_bottom = 68
 	call_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	call_badge_row = HBoxContainer.new()
+	call_badge_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	call_badge_row.add_theme_constant_override("separation", 24)
+	call_badge_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	call_badge_row.offset_left = -180
+	call_badge_row.offset_right = 180
+	call_badge_row.offset_top = -130
+	call_badge_row.offset_bottom = -62
+	call_badge_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe_root.add_child(call_badge_row)
 
 	# Waiting players behind home lines
 	spectators_layer = Control.new()
@@ -423,19 +489,33 @@ func _rebuild_spectators() -> void:
 		return
 	for ch in spectators_layer.get_children():
 		ch.queue_free()
+	if call_badge_row != null:
+		for ch in call_badge_row.get_children():
+			ch.queue_free()
+		if net.active_number > 0:
+			var bid := str(net.slots[net.active_slot_blue].get("participant_id", "")) if net.active_slot_blue >= 0 and net.active_slot_blue < net.slots.size() else ""
+			var gid := str(net.slots[net.active_slot_gold].get("participant_id", "")) if net.active_slot_gold >= 0 and net.active_slot_gold < net.slots.size() else ""
+			call_badge_row.add_child(_make_team_badge(0, net.active_number, 64, bid))
+			call_badge_row.add_child(_make_team_badge(1, net.active_number, 64, gid))
 	for team in range(2):
 		var waiting: Array[Dictionary] = []
 		for s in net.slots:
 			var idx := int(s["slot"])
 			if int(s["team"]) == team and idx != net.active_slot_blue and idx != net.active_slot_gold:
 				waiting.append(s)
-		var x_pos: float = 16.0 if team == 0 else 1120.0
-		var y_pos: float = 148.0
+		var x_pos: float = 12.0 if team == 0 else 1106.0
+		var y_pos: float = 136.0
 		for s in waiting:
+			var item := HBoxContainer.new()
+			item.add_theme_constant_override("separation", 5)
+			item.position = Vector2(x_pos, y_pos)
+			item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			item.add_child(_make_team_badge(team, int(s["number"]), 28, str(s.get("participant_id", ""))))
 			var dc := " [DC]" if (int(s["peer_id"]) > 0 and not bool(s["connected"])) else ""
-			var badge := _label(spectators_layer, "#%d %s%s" % [int(s["number"]), str(s["name"]).left(8), dc], 14, BLUE if team == 0 else GOLD)
-			badge.position = Vector2(x_pos, y_pos)
-			y_pos += 32.0
+			var lbl := _label(item, "%s%s" % [str(s["name"]).left(8), dc], 13, BLUE if team == 0 else GOLD)
+			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			spectators_layer.add_child(item)
+			y_pos += 34.0
 
 func _spawn_cheer(info: Dictionary) -> void:
 	if cheers_layer == null:
@@ -459,11 +539,22 @@ func _result() -> void:
 		t("BLUE", "વાદળી"), b, g, t("GOLD", "સોનેરી"), reg_info, net.match_duration_sec
 	], 24, GOLD)
 
-	# Awards row
+	# Awards row with MVP Trophy (only when eligible human winner exists)
 	var awards := net.compute_awards()
-	var award_parts: Array[String] = []
 	if not awards["mvp"].is_empty():
-		award_parts.append("%s: %s" % [t("MVP", "MVP"), ", ".join(awards["mvp"])])
+		var mvp_row := _row(box, 10)
+		if _tex_trophy_mvp != null:
+			var trophy := TextureRect.new()
+			trophy.texture = _tex_trophy_mvp
+			trophy.custom_minimum_size = Vector2(54, 54)
+			trophy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			trophy.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			trophy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mvp_row.add_child(trophy)
+		_label(mvp_row, "%s: %s" % [t("MVP", "MVP"), ", ".join(awards["mvp"])], 20, GOLD)
+	else:
+		_label(box, t("MVP: No eligible human scorer", "MVP: કોઈ લાયક માનવ સ્કોરર નથી"), 16, Color("#ceddfd"))
+	var award_parts: Array[String] = []
 	if not awards["best_escaper"].is_empty():
 		award_parts.append("%s: %s" % [t("Escaper", "બચાવ"), ", ".join(awards["best_escaper"])])
 	if not awards["best_catcher"].is_empty():
@@ -505,6 +596,13 @@ func _event(kind: String, info: Dictionary) -> void:
 	match kind:
 		"call":
 			_rebuild_spectators()
+			var rid := int(info.get("round_id", net.round_id))
+			if rid <= 0:
+				rid = int(info.get("round", net.round_number))
+			var sfx_key := "%s|%d|%d" % [net.match_id, net.phase, rid]
+			if net.deadline == 0 and net.active_number > 0 and sfx_key != _last_call_sfx_key:
+				_last_call_sfx_key = sfx_key
+				app.audio.play_sfx("number_call", 250)
 		"react":
 			_spawn_cheer(info)
 		"go":
@@ -591,18 +689,26 @@ func _render(dt: float) -> void:
 	]
 
 	if net.deadline > 0:
+		if call_badge_row != null:
+			call_badge_row.visible = false
 		prompt.text = "%s  %d s" % [t("Active player disconnected…", "ખેલાડીનું જોડાણ તૂટ્યું…"), ceili((net.deadline - Time.get_ticks_msec()) / 1000.0)]
 		call_banner.text = ""
 	elif net.phase == GroupNet.Phase.COUNTDOWN:
+		if call_badge_row != null:
+			call_badge_row.visible = true
 		prompt.text = t("Get ready!", "તૈયાર થઈ જાઓ!") if can_control else t("Spectating live match", "લાઈવ મેચ જુઓ")
 		call_banner.text = "%s %d\n%s vs %s  •  %d" % [
 			t("NUMBER", "નંબર"), net.active_number, blue_name, gold_name, ceili(net.countdown_ticks / 60.0)
 		]
 	elif net.phase == GroupNet.Phase.ROUND_RESULT:
+		if call_badge_row != null:
+			call_badge_row.visible = false
 		var wt := t("Time up!", "સમય પૂરો!") if net.round_winner_team < 0 else (t("BLUE +1!", "વાદળી +1!") if net.round_winner_team == 0 else t("GOLD +1!", "સોનેરી +1!"))
 		prompt.text = wt
 		call_banner.text = wt
 	else:
+		if call_badge_row != null:
+			call_badge_row.visible = false
 		call_banner.text = ""
 		if not can_control:
 			prompt.text = t("Spectating #%d (%s vs %s)", "લાઈવ જુઓ #%d (%s vs %s)") % [net.active_number, blue_name, gold_name]

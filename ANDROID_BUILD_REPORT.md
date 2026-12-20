@@ -1,4 +1,23 @@
-# Android Build Report — Rumal Daav v1.0.0 (Debug)
+# Android Build Report — Rumal Daav
+
+## Phase 7.2 — v1.2.1 Debug APK (20 December 2026)
+
+- **Output:** `builds/android/RumalDaav-v1.2.1-debug.apk` (**105,489,398 B** / **100.60 MB**)
+- **Metadata:** `com.rumaldav.game`, `versionName="1.2.1"`, `versionCode=4`, `minSdk=24`, `targetSdk=36`, `arm64-v8a`
+- **Alignment:** `zipalign -c -P 16 -v 4` → **Verification successful**
+- **Install:** `adb -s ZF62273TCG install -r` → **Success** (in-place update, existing user data preserved)
+- **Permissions:** `INTERNET` (local LAN), `VIBRATE`, `CAMERA` (QR scanner), `WRITE_EXTERNAL_STORAGE` / `READ_EXTERNAL_STORAGE` / `READ_PHONE_STATE` (Godot template defaults)
+
+### APK Size Investigation (`v1.0.0` vs `v1.1.0` / `v1.2.0` / `v1.2.1`)
+| APK | Total Size | `lib/arm64-v8a/libgodot_android.so` | `libc++_shared.so` | `assets/` (compressed) | `classes.dex` (compressed) |
+|---|---:|---:|---:|---:|---:|
+| `v1.0.0-debug` | **56.17 MB** (`58,896,381 B`) | **23.51 MB** (compressed) | 0.44 MB | 28.70 MB | 1.87 MB |
+| `v1.1.0-debug` | **100.46 MB** (`105,339,241 B`) | **66.70 MB** (stored uncompressed) | 1.31 MB | 28.52 MB | 2.50 MB |
+| `v1.2.0-debug` | **100.52 MB** (`105,402,265 B`) | **66.70 MB** (stored uncompressed) | 1.31 MB | 28.58 MB | 2.50 MB |
+| `v1.2.1-debug` | **100.60 MB** (`105,489,398 B`) | **66.70 MB** (stored uncompressed) | 1.31 MB | ~28.66 MB | 2.50 MB |
+
+**Root Cause:** **`+44.06 MB`** of the growth comes from switching to **`gradle_build/use_gradle_build=true`** in `v1.1.0+` (required for the Java ZXing `RoomScanner` plugin and Android 16 KB page-size alignment). Targeting SDK 36 stores `.so` libraries **uncompressed and 16 KB page-aligned** inside the APK (`extractNativeLibs="false"`), so the raw APK file is larger even though **game assets are unchanged (~28.6 MB)** and **no extra native libraries or duplicate packs were added**. The remaining **`+0.63 MB`** in `classes.dex` is from the ZXing QR scanner library.
+*(Secondary cleanup note: `*_raw.jpg` sprite sheets (~2.4 MB) appear under `assets/.godot/imported/` and were preserved per instructions.)*
 
 ## Phase 6.1 - 19 December 2026
 

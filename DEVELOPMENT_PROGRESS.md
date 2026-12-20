@@ -1,5 +1,14 @@
 # Development Progress — Rumal Daav
 
+## Phase 7.2 — Multiplayer Reliability, UI Polish & APK Investigation (`[x]` Headless & Single-Device Verified; Multi-Phone Pending)
+- Integrated all 4 supplied assets from `references/phase7_1_assets/`: `assets/ui/team_badge_blue.png`, `assets/ui/team_badge_gold.png` (dynamic white-on-blue / navy-on-gold live `Label` jersey numbers bound to `participant_id`), `assets/ui/award_trophy_mvp.png` (MVP row, handles ties & empty human scorer), and `assets/audio/sfx_number_call.ogg` (registered as `"number_call"` on `SFX` bus, deduplicated by `match_id|phase|round_id`).
+- Hardened `GroupSession._substitute_bot()` to expire old reconnect tickets and clear queued/stale peer inputs immediately on seat reassignment.
+- **Pending `verify_lan.gd` resolved:** Ran two independent Windows Godot processes (`-- host quick` / `-- guest quick`) → **PASS** (`2 results`, dropped `12`/`7`, host termination verified).
+- **New test suite `tests/verify_phase7_2.gd`:** **25/25 passed** (includes **4, 6, 8, and 10 real ENet loopback peers**, expired tickets, bot-disabled lobby, stale action rejection, empty MVP award, and post-warmup memory `+106,052 B` over 10 cycles).
+- **APK Size Investigation:** `v1.0.0` (`56.17 MB`) → `v1.1.0`/`v1.2.0`/`v1.2.1` (`~100.6 MB`) explained by **+44.06 MB** uncompressed 16 KB-aligned `lib/arm64-v8a/libgodot_android.so` under `gradle_build/use_gradle_build=true` (`targetSdk=36`) plus `+0.63 MB` ZXing in `classes.dex`. Game assets remain `~28.6 MB`.
+- **Android Build:** `builds/android/RumalDaav-v1.2.1-debug.apk` (`105,489,398 B`, `versionCode=4`, `versionName="1.2.1"`, 16 KB `zipalign` **Verification successful**) installed via `adb install -r` on `ZF62273TCG`.
+- **RD-04** remains `[ ]` Pending explicit human approval.
+
 ## Phase 7.1 — Offline Group Multiplayer (`[~]` Implemented & Headless-Verified; Physical Multi-Device Pending)
 - Expanded `scripts/lan/group_session.gd` (`class_name GroupSession`) and `scripts/lan/group_screen.gd` for traditional **2v2, 3v3 (default), 4v4, and 5v5** local Wi-Fi/hotspot play (`PORT = 37673`, `DISCOVERY = 37674`, `VERSION = "RD7G/1.0/1"`).
 - Features: configurable round duration (10/15/20/30s), auto-balance, allow bots, spectator reactions, unique `participant_id`, manual team switch, ready reset on rule change, team lock at start, QR display + Android `RoomScanner` (`RD7G:`), shuffled no-repeat cycle queue, upcoming turn display, ping indicator, strict host-side rejection of waiting-player inputs, non-interrupting waiting disconnects, 15s active-player disconnect grace + bot substitution, sudden death (max 3 attempts), rate-limited emoji cheers (`1500 ms`), full individual stats, tied-aware human-only awards (`MVP`, `Best Escaper`, `Best Catcher`, `Fastest Escape`, `Longest Streak`), and atomic `user://group_matches/` persistence with `.bak` backup & duplicate rejection.

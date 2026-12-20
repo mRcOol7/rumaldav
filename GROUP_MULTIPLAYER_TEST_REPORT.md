@@ -3,10 +3,12 @@
 ## Automated Test Suites Executed (Godot 4.8.stable Headless)
 | Suite | Script | Result |
 |---|---|---|
+| Phase 7.2 Assets, Multi-Peer & Reliability | [verify_phase7_2.gd](file:///c:/Projects/rumaldav/tests/verify_phase7_2.gd) | **25 passed, 0 failed** (4, 6, 8, 10 real ENet peers!) |
 | Phase 7.1 Group Multiplayer | [verify_group_multiplayer.gd](file:///c:/Projects/rumaldav/tests/verify_group_multiplayer.gd) | **58 passed, 0 failed** |
+| Phase 7.0 1v1 LAN (two-process `-- quick`) | [verify_lan.gd](file:///c:/Projects/rumaldav/tests/verify_lan.gd) | **PASS** (Host: `2 results, dropped 12, fake true`; Guest: `2 results, dropped 7, fake true`, `ERROR PATH host`) |
 | Core Gameplay & Determinism | [test_runner.gd](file:///c:/Projects/rumaldav/tests/test_runner.gd) | **16 passed, 0 failed** |
 | Phase 4 UI & Persistence | [verify_phase4.gd](file:///c:/Projects/rumaldav/tests/verify_phase4.gd) | **7 passed, 0 failed** |
-| Phase 5 Audio & Gujarati | [verify_phase5.gd](file:///c:/Projects/rumaldav/tests/verify_phase5.gd) | **9 passed, 0 failed** |
+| Phase 5 Audio & Gujarati (8 SFX cues) | [verify_phase5.gd](file:///c:/Projects/rumaldav/tests/verify_phase5.gd) | **9 passed, 0 failed** |
 | ChatGPT v2 Animations (96 frames) | [verify_chatgpt_v2.gd](file:///c:/Projects/rumaldav/tests/verify_chatgpt_v2.gd) | **25 passed, 0 failed** |
 | Practice Mode & PlaytestStats | [verify_practice.gd](file:///c:/Projects/rumaldav/tests/verify_practice.gd) | **13 passed, 0 failed** |
 | Network & Sim Benchmark | [bench_group_network.gd](file:///c:/Projects/rumaldav/tests/bench_group_network.gd) | **Exit 0 (100% score parity)** |

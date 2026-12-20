@@ -27,10 +27,9 @@ Measured using [bench_group_network.gd](file:///c:/Projects/rumaldav/tests/bench
 Reliable round-result frames guarantee **100% authoritative score parity** even at 200 ms latency and 10% packet loss.
 
 ## 3. Memory Footprint (Headless)
-- Static memory before benchmark: `47,535,357 B` (~45.3 MB)
-- Static memory after 8 full matches: `48,543,869 B` (~46.3 MB)
-- Delta: **`+1,008,512 B` (~0.96 MB)**
+- **Benchmark run (no warmup, 8 matches):** `47,535,357 B` → `48,543,869 B` (`+1,008,512 B` / ~0.96 MB).
+- **Post-warmup cycle test (2 warmup + 10 lobby/match/leave cycles, [verify_phase7_2.gd](file:///c:/Projects/rumaldav/tests/verify_phase7_2.gd)):** `47,661,857 B` → `47,767,909 B` (**`+106,052 B` / ~0.10 MB**) — no meaningful memory leak.
+- **Note on simulated delay:** `bench_group_network.gd` delays **host→guest snapshot frames** one-way through a deterministic FIFO queue; `verify_lan.gd` (`-- host` / `-- guest`) applies symmetric delay + unreliable loss in **both directions** over live ENet sockets.
 
 ## 4. Not Yet Measured
-- Real Android device CPU %, battery drain, GPU FPS under 6–10 live Wi-Fi clients.
-- Real router/hotspot jitter and multi-wall packet loss.
+- Real Android device count for group LAN testing is currently **1 authorized device (`ZF62273TCG`)**; multi-phone router Wi-Fi and hotspot jitter/CPU/battery tests require 4–10 physical Android phones.

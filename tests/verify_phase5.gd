@@ -18,7 +18,7 @@ func _init() -> void:
 
 	var am := AudioManager.new()
 	am._ready()
-	_check(am.get_loaded_sfx_count() == 7, "AudioManager loaded all 7 SFX cues", "(got %d)" % am.get_loaded_sfx_count())
+	_check(am.get_loaded_sfx_count() == 8, "AudioManager loaded all 8 SFX cues", "(got %d)" % am.get_loaded_sfx_count())
 	am.apply_settings({"sfxEnabled": false, "musicEnabled": true, "vibrationEnabled": false, "masterMuted": true, "musicVolumeDb": -20.0, "sfxVolumeDb": -9.0})
 	_check(not am.sfx_enabled and not am.vibration_enabled and am.master_muted and absf(am.music_volume_db - (-20.0)) < 0.01, "AudioManager applies mute, volume & vibration settings")
 	am.free()

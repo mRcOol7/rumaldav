@@ -543,8 +543,13 @@ func _substitute_bot(idx: int, reason: String) -> void:
 	if idx < 0 or idx >= slots.size():
 		return
 	var s := slots[idx]
+	var prev_pid := int(s["peer_id"])
 	var prev_name := str(s["name"])
+	if prev_pid > 0:
+		_peer_inputs.erase(prev_pid)
+		_last_seen.erase(prev_pid)
 	s["peer_id"] = -1
+	s["ticket"] = "" # Expire old reconnect ticket once seat is reassigned
 	s["is_bot"] = true
 	s["connected"] = true
 	s["ready"] = true
@@ -725,7 +730,7 @@ func _start_next_round() -> void:
 	round_reason = -1
 	countdown_ticks = COUNTDOWN_TICKS
 	phase = Phase.COUNTDOWN
-	event.emit("call", {"number": active_number, "next": next_number, "round": round_number, "cycle": cycle_number})
+	event.emit("call", {"number": active_number, "next": next_number, "round": round_number, "round_id": round_id, "cycle": cycle_number})
 
 func _reset_input_state() -> void:
 	_sent = 0
@@ -1181,7 +1186,7 @@ func _apply_frame(a: Array) -> void:
 	sim.rumal_position = GameConfig.RUMAL_START_POS if sim.carrier_side == -1 else sim.positions[sim.carrier_side]
 	_blend = 0.0 if (prev_phase == phase and phase in [Phase.CONTEST, Phase.CARRY]) else 1.0
 	if active_number != prev_num:
-		event.emit("call", {"number": active_number, "next": next_number, "round": round_number, "cycle": cycle_number})
+		event.emit("call", {"number": active_number, "next": next_number, "round": round_number, "round_id": round_id, "cycle": cycle_number})
 	if prev_phase == Phase.COUNTDOWN and phase in [Phase.CONTEST, Phase.CARRY]:
 		event.emit("go", {})
 	if prev_carrier == -1 and sim.carrier_side != -1:
