@@ -5,6 +5,7 @@ extends RefCounted
 ## Captures initial match config + per-tick input intents so any round can be replayed
 ## tick-for-tick and verified to produce the exact same winner, reason and finish tick.
 
+var round_ticks := GameConfig.ROUND_MAX_TICKS
 var round_number: int = 1
 var left_participant_id: String = "aarav"
 var right_participant_id: String = "kavya"
@@ -14,7 +15,8 @@ var frames: Array = []  # Array of [left_compact_array, right_compact_array]
 var expected_result: Dictionary = {}
 
 
-func reset(p_round: int, left_id: String, right_id: String, p_preset: String = "phase2_tuned", p_seed: int = 0) -> void:
+func reset(p_round: int, left_id: String, right_id: String, p_preset: String = "phase2_tuned", p_seed: int = 0, limit: int = GameConfig.ROUND_MAX_TICKS) -> void:
+	round_ticks = limit
 	round_number = p_round
 	left_participant_id = left_id
 	right_participant_id = right_id
@@ -38,6 +40,7 @@ func finalize(result: MatchTypes.RoundResult) -> void:
 func to_dict() -> Dictionary:
 	return {
 		"roundNumber": round_number,
+		"roundTicks": round_ticks,
 		"leftParticipantId": left_participant_id,
 		"rightParticipantId": right_participant_id,
 		"presetName": preset_name,
@@ -53,6 +56,7 @@ static func from_dict(d: Dictionary) -> ReplayLog:
 	log.left_participant_id = str(d.get("leftParticipantId", "aarav"))
 	log.right_participant_id = str(d.get("rightParticipantId", "kavya"))
 	log.preset_name = str(d.get("presetName", "phase2_tuned"))
+	log.round_ticks = int(d.get("roundTicks", GameConfig.ROUND_MAX_TICKS))
 	log.seed_value = int(d.get("seed", 0))
 	log.expected_result = d.get("expectedResult", {})
 	log.frames = d.get("frames", [])
@@ -62,6 +66,7 @@ static func from_dict(d: Dictionary) -> ReplayLog:
 ## Re-simulates the recorded frames against the given TuningConfig and checks exact match.
 func verify(tuning: GameConfig.TuningConfig) -> Dictionary:
 	var sim := RoundSimulation.new(tuning)
+	sim.round_ticks = round_ticks
 	sim.reset(round_number, left_participant_id, right_participant_id)
 	var actual: MatchTypes.RoundResult = null
 	for pair in frames:

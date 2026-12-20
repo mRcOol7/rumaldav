@@ -30,3 +30,8 @@ jarsigner -verify $aab
 Generate local test APKs with [bundletool build-apks](https://developer.android.com/tools/bundletool) using the test keystore, once with --mode=universal and once with default splits. Never substitute that key for production signing.
 
 **WARNING** - The initial Gradle log reported SDK XML version skew, manifest replacement warnings and inability to strip the two supplied binaries. Godot logged an EditorSettings shutdown_adb_on_exit error after reporting Build complete. Both validation and APK generation succeeded independently. Keep the warnings in the release checklist. No new NDK is needed merely to inspect these prebuilt libraries.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Version 1.1.0 (2) uses Gradle, target/compile 36, min 24, ARM64, INTERNET and optional camera hardware. Prior device and alignment findings cover their original builds only. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

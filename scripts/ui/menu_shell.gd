@@ -33,6 +33,7 @@ signal rematch_requested()
 signal arena_changed(arena_id: String)
 signal character_changed(char_id: String)
 signal difficulty_changed(diff_name: String)
+signal local_requested()
 signal settings_changed()
 signal returned_home()
 signal screen_changed(new_screen: int)
@@ -246,6 +247,9 @@ func open_result_screen(summary: MatchTypes.MatchSummary, player_id: String, gra
 func _refresh_dynamic_ui() -> void:
 	if data_store == null:
 		return
+	var local := _root.find_child("LocalPlay", true, false) as Button
+	if local:
+		local.text = "સ્થાનિક રમત" if Loc.get_language() == "gu" else "LOCAL MULTIPLAYER"
 	var p_name: String = str(data_store.profile.get("playerName", "Player"))
 	var p_char: String = str(data_store.profile.get("selectedCharacter", "aarav"))
 	if _home_player_name != null:
@@ -569,8 +573,10 @@ func _build_mode_select() -> Control:
 	)
 	grid.add_child(prac)
 
-	var local_mp := UIThemeHelper.make_blue_button("LOCAL MULTIPLAYER\n(COMING SOON)", Vector2(320, 96), 17)
-	local_mp.disabled = true
+	var local_mp := UIThemeHelper.make_blue_button("LOCAL MULTIPLAYER", Vector2(320, 96), 17)
+	local_mp.name = "LocalPlay"
+	local_mp.add_theme_font_override("font", UIThemeHelper.get_gujarati_bold())
+	local_mp.pressed.connect(func(): local_requested.emit())
 	grid.add_child(local_mp)
 
 	var online_mp := UIThemeHelper.make_blue_button("ONLINE MULTIPLAYER\n(COMING SOON)", Vector2(320, 96), 17)

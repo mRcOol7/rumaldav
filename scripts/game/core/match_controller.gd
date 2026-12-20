@@ -18,6 +18,8 @@ var simulation: RoundSimulation
 var replay_log: ReplayLog = ReplayLog.new()
 var record_replays: bool = true
 
+var points_to_win := GameConfig.POINTS_TO_WIN
+var round_limit := GameConfig.MAX_ROUNDS
 var match_id: String = ""
 var difficulty: int = MatchTypes.BotDifficulty.MEDIUM
 var starting_side_a: int = MatchTypes.Side.LEFT
@@ -74,7 +76,7 @@ func restart_current_round() -> void:
 	var right_id: String = PARTICIPANT_B_ID if side_a == MatchTypes.Side.LEFT else PARTICIPANT_A_ID
 	simulation.reset(round_number, left_id, right_id)
 	if record_replays:
-		replay_log.reset(round_number, left_id, right_id, tuning.preset_name)
+		replay_log.reset(round_number, left_id, right_id, tuning.preset_name, 0, simulation.round_ticks)
 	_set_phase(MatchTypes.MatchPhase.COUNTDOWN)
 	round_started.emit(round_number, side_a)
 
@@ -166,7 +168,7 @@ func _begin_next_round() -> void:
 	var right_id: String = PARTICIPANT_B_ID if side_a == MatchTypes.Side.LEFT else PARTICIPANT_A_ID
 	simulation.reset(round_number, left_id, right_id)
 	if record_replays:
-		replay_log.reset(round_number, left_id, right_id, tuning.preset_name)
+		replay_log.reset(round_number, left_id, right_id, tuning.preset_name, 0, simulation.round_ticks)
 	countdown_ticks_remaining = GameConfig.COUNTDOWN_TICKS if round_number == 1 else GameConfig.SUBSEQUENT_COUNTDOWN_TICKS
 	_set_phase(MatchTypes.MatchPhase.COUNTDOWN)
 	round_started.emit(round_number, side_a)
@@ -189,9 +191,9 @@ func _record_round_result(result: MatchTypes.RoundResult) -> void:
 
 
 func _is_match_over() -> bool:
-	if score_a >= GameConfig.POINTS_TO_WIN or score_b >= GameConfig.POINTS_TO_WIN:
+	if score_a >= points_to_win or score_b >= points_to_win:
 		return true
-	if round_number >= GameConfig.MAX_ROUNDS:
+	if round_number >= round_limit:
 		return true
 	return false
 

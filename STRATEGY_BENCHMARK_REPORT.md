@@ -54,3 +54,8 @@
 - Scripted `Always grab immediately` and `Always chase` have **0 ms human reaction latency** in the benchmark, so they easily punish varied opening pauses or immediate pickups.
 - Against a real human (with natural ~200–350 ms reaction delay), the varied openings (`AGGRESSIVE`, `DEFENSIVE_WAIT`, `CIRCLE_RUMAL`, `RETREAT_BAIT`, `FEINT`) prevent the CPU from snatching the cloth robotically every single round.
 - **Physics kept unchanged** (`phase2_tuned`), as bot-vs-bot balance is now **`48.6% escape / 51.4% tag`** with `0` timeouts.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

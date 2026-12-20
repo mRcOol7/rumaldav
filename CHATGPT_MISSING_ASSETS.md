@@ -52,3 +52,8 @@ Below are the remaining assets needed to replace the single-pose fallbacks and f
 |---|---|---|
 | `assets/art/ui/app_icon.png` | `512 × 512` | Android launcher icon featuring the scarlet rumal + blue/gold framing |
 | `assets/art/ui/splash_bg.png` | `1280 × 720` | Dedicated title/splash backdrop |
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Existing avatars and arenas are reused. QR invitations are drawn at runtime. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

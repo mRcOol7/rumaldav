@@ -48,3 +48,8 @@ Maps to Section 9 of [Rumal_Daav_SDLC_Roadmap.md](Rumal_Daav_SDLC_Roadmap.md).
 | Extra | Diagonal movement normalised to `FREE_SPEED` | **Verified (Pass)** | `tests/test_runner.gd::_test_diagonal_normalisation` |
 | Extra | Miss cooldown lasts exactly 21 ticks (0.35 s) | **Verified (Pass)** | `tests/test_runner.gd::_test_miss_cooldown_duration` |
 | Extra | Main scene loads cleanly in Godot 4.8 headless (`--quit-after 10`) | **Verified (Pass)** | Zero GDScript/scene errors. |
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

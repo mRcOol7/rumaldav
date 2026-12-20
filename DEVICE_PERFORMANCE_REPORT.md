@@ -43,3 +43,8 @@ The display period was 16666666 ns. The calculation uses successive valid increa
 | Battery and temperature | WARNING | USB powered throughout. Arena run 90% to 91%, battery 32.0 to 32.3 degrees C. Normal-speed run 94% to 97%, sampled up to 34.6 degrees C. Accelerated run 97%, 34.5 to 34.4 degrees C. Temperature is the battery sensor. Unplugged drain and CPU/GPU temperature UNVERIFIED. |
 
 The test-only package com.rumaldav.phase61test used its own data. Its accelerated driver advanced 30 ordinary fixed simulation ticks per rendered frame, synchronized views each tick, waited 0.2 seconds at each result and emitted the existing rematch signal. It logged match 20 at 26553 ms. Frame rates from that run are excluded. No acceleration or harness is part of the player's APK. Local evidence includes builds/audit/stress2.txt, stress-log2.txt, monitor2.txt, monitor3.txt and lifecycle.txt.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Version 1.1.0 (2) uses Gradle, target/compile 36, min 24, ARM64, INTERNET and optional camera hardware. Prior device and alignment findings cover their original builds only. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

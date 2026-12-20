@@ -37,3 +37,8 @@
 - [ ] Pressing Home / switching apps / receiving a call pauses the match immediately and clears held inputs.
 - [ ] Returning resumes behind a `2`-second countdown with no stuck movement.
 - [ ] Scoreboard pill (`YOU | 0:15 | CPU`), pause button (`II`), and red bandana rumal stay crisp on both standard and notch/cutout screens.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Version 1.1.0 (2) uses Gradle, target/compile 36, min 24, ARM64, INTERNET and optional camera hardware. Prior device and alignment findings cover their original builds only. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

@@ -43,7 +43,12 @@ var _match_active_ticks: int = 0
 var _round_pickup_tick: int = 0
 
 
+var lan := preload("res://scripts/lan/lan_screen.gd").new()
+
 func _ready() -> void:
+	add_child(lan)
+	lan.setup(self)
+	menu_shell.local_requested.connect(lan.open)
 	data_store.load_all()
 	if OS.has_feature("android"):
 		get_window().mode = Window.MODE_FULLSCREEN
@@ -103,7 +108,7 @@ func _layout_viewport() -> void:
 			safe = pixels.intersection(bounds)
 			safe.position *= view.size / bounds.size
 			safe.size *= view.size / bounds.size
-	for control: Control in [$TouchControls/Root, hud.root, menu_shell.content]:
+	for control: Control in [$TouchControls/Root, hud.root, menu_shell.content, lan.safe_root]:
 		control.offset_left = safe.position.x
 		control.offset_top = safe.position.y
 		control.offset_right = safe.end.x - view.end.x
@@ -170,6 +175,11 @@ func _diff_name_to_enum(dname: String) -> int:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if lan.visible:
+		if event.is_action_pressed("pause"):
+			lan.back()
+			get_viewport().set_input_as_handled()
+		return
 	if not _in_gameplay:
 		if event.is_action_pressed("pause"):
 			menu_shell.go_back()
@@ -189,6 +199,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if lan.visible:
+			lan.back()
+			return
 		if practice_ctrl.active:
 			_on_home_requested()
 		elif _in_gameplay:

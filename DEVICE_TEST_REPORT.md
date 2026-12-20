@@ -53,3 +53,8 @@ Please test directly on your **`motorola one fusion+`** (already open on screen!
 - [ ] Settings & match history persistence across app close/reopen
 - [ ] Android back navigation, background/foreground pause/resume, screen lock/unlock
 - [ ] **RD-04** human gameplay fun & balance approval
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Version 1.1.0 (2) uses Gradle, target/compile 36, min 24, ARM64, INTERNET and optional camera hardware. Prior device and alignment findings cover their original builds only. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

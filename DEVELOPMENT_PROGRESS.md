@@ -35,3 +35,8 @@ Legend:
 - **Android SDK:** `C:\Users\viral\AppData\Local\Android\Sdk` (`adb`, `sdkmanager`, `platforms\android-37.0`, `build-tools\36.0.0`, `37.0.0`).
 - **Android Export Preset:** `export_presets.cfg` created (debug-only, landscape, offline, gitignored).
 - **Godot 4.8 Export Templates:** Not yet installed (`1,288.5 MB` download verified reachable on GitHub Releases).
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Local Multiplayer now opens Wi-Fi and hotspot rooms with optional PIN, QR, ready lobby, host scoring, reconnection and separate match records. Group and online play remain out of scope. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

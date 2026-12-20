@@ -8,6 +8,7 @@ extends RefCounted
 var tuning: GameConfig.TuningConfig = GameConfig.make_phase2_tuned()
 
 var round_number: int = 1
+var round_ticks := GameConfig.ROUND_MAX_TICKS
 var tick: int = 0
 var phase: int = MatchTypes.MatchPhase.CONTEST
 
@@ -124,7 +125,7 @@ func step(left_intent: MatchTypes.PlayerIntent, right_intent: MatchTypes.PlayerI
 			return _finish_round(pursuer, MatchTypes.RoundReason.TAG)
 
 	# 6. Evaluate timeout (after home & tag so final-tick actions win over timeout)
-	if timed and tick >= GameConfig.ROUND_MAX_TICKS:
+	if timed and tick >= round_ticks:
 		return _finish_round(MatchTypes.Side.NONE, MatchTypes.RoundReason.TIMEOUT)
 
 	return null
@@ -208,7 +209,7 @@ func _finish_round(winning_side: int, reason: int) -> MatchTypes.RoundResult:
 func get_snapshot() -> MatchTypes.SimulationSnapshot:
 	var snap := MatchTypes.SimulationSnapshot.new()
 	snap.tick = tick
-	snap.ticks_remaining = maxi(0, GameConfig.ROUND_MAX_TICKS - tick)
+	snap.ticks_remaining = maxi(0, round_ticks - tick)
 	snap.phase = phase
 	snap.carrier_side = carrier_side
 	snap.pickup_tick = pickup_tick

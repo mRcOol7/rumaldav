@@ -36,3 +36,8 @@
 
 - Remove unused legacy `assets/art/environment/*.jpg` and `assets/art/characters/*/*.png` (outside `chatgpt_v2/`) from export filter to save another **~6–8 MB** after final release sign-off.
 - Re-compress `rumal_art/arenas/*.png` with ETC2/ASTC VRAM compression on release export preset.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

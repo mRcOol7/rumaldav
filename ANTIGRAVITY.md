@@ -8,3 +8,8 @@ Copy rumal_art into the folder containing project.godot. Keep the folder name. L
 4. Place props along the perimeter only, scaled consistently with the runners. Keep the bench and backpacks grouped. Add subtle contact shadows in Godot. Use dust on sand, splash on wet ground and occasional leaves by the neem. Keep glows brief. Check soft edges for seams.
 5. Keep the existing joystick, Grab, live HUD and localized labels. Use the nine icons as button textures with separate accessible hit areas. Use modulate for pressed states.
 6. Check both home lines, upper corners, legibility and hand attachment at 16:9 and 20:9. Preview all atlas resources in Godot. Run regression tests. Do not change balance or close RD-04.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

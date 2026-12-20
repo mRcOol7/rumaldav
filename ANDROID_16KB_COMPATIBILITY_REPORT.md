@@ -119,3 +119,8 @@ splits/base-arm64_v8a_2.apk 0 Verification successful
   LOAD           0x3c9ac80 0x0000000003c9ec80 0x0000000003c9ec80 0x17ea78 0x17f380 RW  0x4000
   LOAD           0x3e19700 0x0000000003e21700 0x0000000003e21700 0x00c1e0 0x21f9b0 RW  0x4000
 ```
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Version 1.1.0 (2) uses Gradle, target/compile 36, min 24, ARM64, INTERNET and optional camera hardware. Prior device and alignment findings cover their original builds only. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

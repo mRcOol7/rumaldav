@@ -19,3 +19,8 @@ Under the [Data Safety definitions](https://support.google.com/googleplay/androi
 Publish an accessible [privacy policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) in Play Console and link it in the app. Include the developer name and contact, categories of local files, purpose, retention, deletion options and effective date. Explain that the game retains the latest 50 completed matches, cumulative statistics, progress, preferences and a local playtest summary. Reset Stats resets match records and streaks. It does not erase every preference, backup or playtest file. Android Clear Storage removes app-local data. No clear or uninstall operation was performed on the player's package.
 
 Limit diagnostic access to trusted development machines. Never distribute a debuggable APK as the public release or publish raw device logs and player files.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. INTERNET now supports LAN play. CAMERA is requested on Scan QR only. Discovery exposes room and host names on the LAN. Peers exchange names, gameplay and scores directly and save results locally. Camera frames stay on the scanning device. Review disclosures before publishing. Earlier no-network statements apply only to the older build. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

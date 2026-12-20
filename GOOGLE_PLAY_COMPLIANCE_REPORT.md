@@ -31,3 +31,8 @@ PASS means the named check succeeded within its stated scope. FAIL means a teste
 **WARNING** - Legacy chatgpt_run imports, rumal_raw and SettingsStore remain candidates for separate dependency testing. No new code uses those animation frames. Exact hash comparisons cannot detect visually similar assets. Keep legacy test fixtures until dependency coverage is confirmed.
 
 Recheck the final signed split APKs, test Android 16 and a 16 KB runtime, publish the privacy policy and obtain human acceptance before release.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. INTERNET now supports LAN play. CAMERA is requested on Scan QR only. Discovery exposes room and host names on the LAN. Peers exchange names, gameplay and scores directly and save results locally. Camera frames stay on the scanning device. Review disclosures before publishing. Earlier no-network statements apply only to the older build. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

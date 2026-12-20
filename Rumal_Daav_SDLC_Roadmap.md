@@ -433,3 +433,8 @@ These are design targets. Validate performance and fairness before raising the t
 | G06 | Disconnect the active runner, then the host in a separate match | Restore or substitute the runner. Host loss closes the match without a winner |
 | G07 | Run 5v5 on a hotspot with mobile data off | Ten devices agree on all 15 regulation results and both totals |
 | G08 | Compare individual and team scoring | Human and bot escapes plus tags equal their team's awarded points |
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Local Multiplayer now opens Wi-Fi and hotspot rooms with optional PIN, QR, ready lobby, host scoring, reconnection and separate match records. Group and online play remain out of scope. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

@@ -60,3 +60,8 @@ When testing manually on Windows / Android, evaluate:
 2. Against **Medium**, do feints and fake grabs (`F` / `Shift`) actually create openings to grab safely?
 3. Does smooth acceleration/deceleration feel snappier or floatier than instant velocity?
 4. On pickup, is the `0.23 s` grace window fair when grabbed right next to the CPU?
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. The desktop delay and loss simulation is separate from device acceptance. RD-04 remains pending human approval. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

@@ -47,3 +47,8 @@ Attach the carried rumal sprite to each runner's `HandAnchor` (`Marker2D` alread
 - Tag clap / pop
 - Escape cheer / chime
 - Timeout bell
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Existing avatars and arenas are reused. QR invitations are drawn at runtime. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

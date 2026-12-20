@@ -198,3 +198,8 @@ All notable changes to the Rumal Daav project are documented here.
 
 ### Fixed
 - Renamed custom `VirtualJoystick` class to `ThumbJoystick` after Godot 4.8 reported a conflict with its built-in `VirtualJoystick` class.
+
+
+## Phase 7.0 update
+
+Offline 1v1 is implemented. Local Multiplayer now opens Wi-Fi and hotspot rooms with optional PIN, QR, ready lobby, host scoring, reconnection and separate match records. Group and online play remain out of scope. See [setup](MULTIPLAYER_DEVICE_SETUP.md), [architecture](MULTIPLAYER_ARCHITECTURE.md), [protocol](MULTIPLAYER_NETWORK_PROTOCOL.md), [test scope](MULTIPLAYER_TEST_REPORT.md) and [known issues](MULTIPLAYER_KNOWN_ISSUES.md).

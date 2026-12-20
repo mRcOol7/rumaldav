@@ -19,6 +19,7 @@ const ARENA_LABELS: Dictionary = {
 
 var current_arena_id: String = "school"
 var side_a: int = MatchTypes.Side.LEFT
+var opponent_label := "CPU"
 var player_is_blue: bool = true
 var show_debug: bool = false
 var practice_target_world: Vector2 = Vector2(-1, -1)
@@ -204,8 +205,8 @@ func _draw() -> void:
 	# Subtle team labels inside safe zones
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
-		var left_txt: String = "YOU" if side_a == MatchTypes.Side.LEFT else "CPU"
-		var right_txt: String = "CPU" if side_a == MatchTypes.Side.LEFT else "YOU"
+		var left_txt: String = "YOU" if side_a == MatchTypes.Side.LEFT else opponent_label
+		var right_txt: String = opponent_label if side_a == MatchTypes.Side.LEFT else "YOU"
 		draw_string(font, Vector2(28, 36), left_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(left_color.r, left_color.g, left_color.b, 0.95))
 		draw_string(font, Vector2(right_home_px + 28, 36), right_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(right_color.r, right_color.g, right_color.b, 0.95))
 
